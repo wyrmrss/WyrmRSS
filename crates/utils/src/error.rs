@@ -160,42 +160,62 @@ impl From<diesel::result::Error> for WyrmError {
 }
 
 impl WyrmError {
-    /// A safe, client-facing message. Server faults collapse to a generic
-    /// string so internal diesel/pool detail never reaches the response body;
-    /// client errors expose only curated text.
-    fn client_message(&self) -> &str {
+    /// Status and client-facing message. Unlisted errors become a generic 500,
+    /// so internal diesel or pool detail never reaches the response body.
+    fn response_parts(&self) -> (StatusCode, &str) {
         match self {
-            WyrmError::HttpClient(HttpClientError::PrivateAddressBlocked) => {
-                "private address blocked"
+            // HTTP client
+            Self::HttpClient(HttpClientError::PrivateAddressBlocked) => {
+                (StatusCode::BAD_REQUEST, "private address blocked")
             }
-            WyrmError::HttpClient(HttpClientError::InvalidUrl) => "invalid URL",
-            WyrmError::Database(DatabaseError::NotFound) => "not found",
-            WyrmError::Database(DatabaseError::Conflict(msg)) => msg,
-            WyrmError::Database(DatabaseError::UniqueViolation(_)) => "conflict",
-            WyrmError::DemoRestricted => "api restricted in demo mode",
-            WyrmError::XmlDeserializeError(_) => "invalid request body",
-            WyrmError::WebhookTemplate(msg) => msg,
-            WyrmError::EmptyFolderName => "folder name cannot be empty",
-            WyrmError::FeedDiscovery(msg) => msg,
-            WyrmError::TooManyRequests(msg) => msg,
-            WyrmError::Auth(AuthError::RegistrationClosed) => "account registration is closed",
-            WyrmError::Auth(AuthError::AdminRequired) => "operation requires admin privileges",
-            WyrmError::Auth(AuthError::InvalidAuthConfig(_)) => {
-                "authentication is misconfigured on the server, see the server logs"
+            Self::HttpClient(HttpClientError::InvalidUrl) => {
+                (StatusCode::BAD_REQUEST, "invalid URL")
             }
-            WyrmError::Auth(AuthError::InvalidSetupToken) => "invalid setup token",
-            WyrmError::Auth(AuthError::InvalidCredentials) => "invalid username or password",
-            WyrmError::Auth(AuthError::AuthMethodDisabled(_)) => "not found",
-            WyrmError::Auth(AuthError::CsrfCheckFailed) => "csrf check failed",
-            WyrmError::Auth(AuthError::LoginFailed(_)) => "login failed",
-            WyrmError::Auth(AuthError::OidcSubjectNotLinked(_)) => {
-                "no account is linked to this identity"
+
+            // Database
+            Self::Database(DatabaseError::NotFound) => (StatusCode::NOT_FOUND, "not found"),
+            Self::Database(DatabaseError::Conflict(msg)) => (StatusCode::CONFLICT, msg.as_str()),
+            Self::Database(DatabaseError::UniqueViolation(_)) => (StatusCode::CONFLICT, "conflict"),
+
+            // Auth
+            Self::Auth(AuthError::RegistrationClosed) => {
+                (StatusCode::FORBIDDEN, "account registration is closed")
             }
-            WyrmError::Auth(AuthError::AuthProviderUnavailable(_)) => {
-                "authentication provider unavailable"
+            Self::Auth(AuthError::AdminRequired) => {
+                (StatusCode::FORBIDDEN, "operation requires admin privileges")
             }
-            WyrmError::InvalidInput(msg) => msg,
-            _ => "internal server error",
+            Self::Auth(AuthError::InvalidAuthConfig(_)) => (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "authentication is misconfigured on the server, see the server logs",
+            ),
+            Self::Auth(AuthError::InvalidSetupToken) => {
+                (StatusCode::FORBIDDEN, "invalid setup token")
+            }
+            Self::Auth(AuthError::InvalidCredentials) => {
+                (StatusCode::UNAUTHORIZED, "invalid username or password")
+            }
+            Self::Auth(AuthError::AuthMethodDisabled(_)) => (StatusCode::NOT_FOUND, "not found"),
+            Self::Auth(AuthError::CsrfCheckFailed) => (StatusCode::FORBIDDEN, "csrf check failed"),
+            Self::Auth(AuthError::LoginFailed(_)) => (StatusCode::UNAUTHORIZED, "login failed"),
+            Self::Auth(AuthError::OidcSubjectNotLinked(_)) => (
+                StatusCode::UNAUTHORIZED,
+                "no account is linked to this identity",
+            ),
+            Self::Auth(AuthError::AuthProviderUnavailable(_)) => (
+                StatusCode::SERVICE_UNAVAILABLE,
+                "authentication provider unavailable",
+            ),
+
+            // Requests
+            Self::DemoRestricted => (StatusCode::FORBIDDEN, "api restricted in demo mode"),
+            Self::XmlDeserializeError(_) => (StatusCode::BAD_REQUEST, "invalid request body"),
+            Self::WebhookTemplate(msg) => (StatusCode::BAD_REQUEST, msg.as_str()),
+            Self::EmptyFolderName => (StatusCode::BAD_REQUEST, "folder name cannot be empty"),
+            Self::FeedDiscovery(msg) => (StatusCode::BAD_REQUEST, msg.as_str()),
+            Self::InvalidInput(msg) => (StatusCode::BAD_REQUEST, msg.as_str()),
+            Self::TooManyRequests(msg) => (StatusCode::TOO_MANY_REQUESTS, msg.as_str()),
+
+            _ => (StatusCode::INTERNAL_SERVER_ERROR, "internal server error"),
         }
     }
 
@@ -204,26 +224,26 @@ impl WyrmError {
     /// in demo mode, where 403's can also be returned for other reasons.
     fn code(&self) -> Option<&'static str> {
         match self {
-            WyrmError::DemoRestricted => Some("demo_restricted"),
+            Self::DemoRestricted => Some("demo_restricted"),
             _ => None,
         }
     }
 
-    /// Short curated message persisted as a feed's `last_error`; never includes the URL.
+    /// Short curated message saved as a feed's `last_error`. Never includes the URL.
     pub fn fetch_error_message(&self) -> String {
         match self {
-            WyrmError::HttpClient(HttpClientError::Unauthorized) => "Access denied".into(),
-            WyrmError::HttpClient(HttpClientError::ClientError(err)) => err
+            Self::HttpClient(HttpClientError::Unauthorized) => "Access denied".into(),
+            Self::HttpClient(HttpClientError::ClientError(err)) => err
                 .status()
                 .map(|status| format!("HTTP {}", status.as_u16()))
                 .unwrap_or_else(|| "Connection failed".into()),
-            WyrmError::HttpClient(HttpClientError::ResponseTooLarge(_)) => "Feed too large".into(),
-            WyrmError::HttpClient(HttpClientError::PrivateAddressBlocked) => {
+            Self::HttpClient(HttpClientError::ResponseTooLarge(_)) => "Feed too large".into(),
+            Self::HttpClient(HttpClientError::PrivateAddressBlocked) => {
                 "Private address blocked".into()
             }
-            WyrmError::HttpClient(HttpClientError::InvalidUrl) => "Invalid URL".into(),
-            WyrmError::ParseFeedError(_) => "Invalid feed".into(),
-            WyrmError::Database(_) => "Database error".into(),
+            Self::HttpClient(HttpClientError::InvalidUrl) => "Invalid URL".into(),
+            Self::ParseFeedError(_) => "Invalid feed".into(),
+            Self::Database(_) => "Database error".into(),
             _ => "Fetch failed".into(),
         }
     }
@@ -231,15 +251,14 @@ impl WyrmError {
 
 impl error::ResponseError for WyrmError {
     fn error_response(&self) -> HttpResponse {
-        let status = self.status_code();
-        // Log the full internal error for server faults; client errors
-        // (404/409/400) are expected, so keep them at debug to avoid noise.
+        let (status, message) = self.response_parts();
+        // Server faults log the full error, expected client errors only at debug
         if status.is_server_error() {
             tracing::error!("{self}");
         } else {
             tracing::debug!("{self}");
         }
-        let mut body = serde_json::json!({ "error": self.client_message() });
+        let mut body = serde_json::json!({ "error": message });
         if let Some(code) = self.code() {
             body["code"] = code.into();
         }
@@ -249,33 +268,6 @@ impl error::ResponseError for WyrmError {
     }
 
     fn status_code(&self) -> StatusCode {
-        match self {
-            WyrmError::Database(DatabaseError::NotFound) => StatusCode::NOT_FOUND,
-            WyrmError::Database(DatabaseError::UniqueViolation(_)) => StatusCode::CONFLICT,
-            WyrmError::Database(DatabaseError::Conflict(_)) => StatusCode::CONFLICT,
-            WyrmError::DemoRestricted => StatusCode::FORBIDDEN,
-            WyrmError::XmlDeserializeError(_) => StatusCode::BAD_REQUEST,
-            WyrmError::WebhookTemplate(_) => StatusCode::BAD_REQUEST,
-            WyrmError::EmptyFolderName => StatusCode::BAD_REQUEST,
-            WyrmError::FeedDiscovery(_) => StatusCode::BAD_REQUEST,
-            WyrmError::HttpClient(HttpClientError::PrivateAddressBlocked) => {
-                StatusCode::BAD_REQUEST
-            }
-            WyrmError::HttpClient(HttpClientError::InvalidUrl) => StatusCode::BAD_REQUEST,
-            WyrmError::TooManyRequests(_) => StatusCode::TOO_MANY_REQUESTS,
-            WyrmError::Auth(AuthError::RegistrationClosed) => StatusCode::FORBIDDEN,
-            WyrmError::Auth(AuthError::AdminRequired) => StatusCode::FORBIDDEN,
-            WyrmError::Auth(AuthError::InvalidSetupToken) => StatusCode::FORBIDDEN,
-            WyrmError::Auth(AuthError::InvalidCredentials) => StatusCode::UNAUTHORIZED,
-            WyrmError::Auth(AuthError::AuthMethodDisabled(_)) => StatusCode::NOT_FOUND,
-            WyrmError::Auth(AuthError::CsrfCheckFailed) => StatusCode::FORBIDDEN,
-            WyrmError::Auth(AuthError::LoginFailed(_)) => StatusCode::UNAUTHORIZED,
-            WyrmError::Auth(AuthError::OidcSubjectNotLinked(_)) => StatusCode::UNAUTHORIZED,
-            WyrmError::Auth(AuthError::AuthProviderUnavailable(_)) => {
-                StatusCode::SERVICE_UNAVAILABLE
-            }
-            WyrmError::InvalidInput(_) => StatusCode::BAD_REQUEST,
-            _ => StatusCode::INTERNAL_SERVER_ERROR,
-        }
+        self.response_parts().0
     }
 }
