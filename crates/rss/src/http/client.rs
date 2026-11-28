@@ -1,80 +1,26 @@
+use super::{
+    config::HttpConfig,
+    host_credentials::{custom_header, host_key},
+    logging::LoggingMiddleware,
+    private_addresses::{self, BlockedAddressIsFatal, send_error},
+    validators::HttpValidators,
+};
 use bytes::{Bytes, BytesMut};
-use database::{
-    models::{
-        feed::Feed,
-        host_credential::{HostCredential, HostCredentialKind},
-    },
-    utils::runtime_settings::RuntimeSettings,
-};
-use http::{Extensions, HeaderName, HeaderValue};
-use reqwest::{Request, Response, StatusCode, Url, header};
-use reqwest_middleware::{ClientBuilder, ClientWithMiddleware, Middleware, Next, Result};
+use database::models::host_credential::{HostCredential, HostCredentialKind};
+use reqwest::{Response, StatusCode, Url, header};
+use reqwest_middleware::{ClientBuilder, ClientWithMiddleware};
 use reqwest_retry::{RetryTransientMiddleware, policies::ExponentialBackoff};
+use reqwest_ssrf_guard::Acl;
 use std::{collections::HashMap, sync::Arc, time::Duration};
-use tracing::{debug, info, warn};
-use wyrm_utils::{
-    error::{HttpClientError, WyrmError},
-    result::WyrmResult,
-};
+use tracing::{debug, warn};
+use url::Origin;
+use wyrm_utils::{error::HttpClientError, result::WyrmResult};
 
 /// Hard cap on fetched bodies: full-content feeds run a few MB; anything
 /// larger is not a feed (or a page advertising one). Applied to bytes after
 /// transparent gzip decompression, so oversized *and* highly-compressed
 /// responses both bail instead of exhausting memory.
 const MAX_RESPONSE_BYTES: usize = 10 * 1024 * 1024;
-
-struct LoggingMiddleware;
-
-#[async_trait::async_trait]
-impl Middleware for LoggingMiddleware {
-    async fn handle(
-        &self,
-        req: Request,
-        extensions: &mut Extensions,
-        next: Next<'_>,
-    ) -> Result<Response> {
-        info!("Req: {}", req.url());
-        next.run(req, extensions).await
-    }
-}
-
-#[derive(Debug, Clone)]
-pub struct HttpConfig {
-    /// Response timeout
-    pub timeout: u64,
-    //// Conn timeout
-    pub connect_timeout: u64,
-    /// Max retries
-    pub retries: u32,
-    /// User Agent header
-    pub user_agent: Option<String>,
-}
-
-impl From<&RuntimeSettings> for HttpConfig {
-    fn from(s: &RuntimeSettings) -> Self {
-        HttpConfig {
-            timeout: s.http_timeout_secs as u64,
-            connect_timeout: s.http_connect_timeout_secs as u64,
-            retries: s.http_retries as u32,
-            user_agent: s.http_user_agent.clone(),
-        }
-    }
-}
-
-#[derive(Default)]
-pub struct HttpValidators {
-    pub etag: Option<String>,
-    pub last_modified: Option<String>,
-}
-
-impl From<&Feed> for HttpValidators {
-    fn from(feed: &Feed) -> Self {
-        Self {
-            etag: feed.etag.clone(),
-            last_modified: feed.last_modified.clone(),
-        }
-    }
-}
 
 /// A successful (2xx) response, read in full.
 pub struct Fetched {
@@ -88,15 +34,18 @@ pub struct Fetched {
 
 #[derive(Clone)]
 pub struct HttpClient {
+    /// Blocks private addresses unless the admin allows them.
     inner: ClientWithMiddleware,
+    /// No private address checks, only for requests to `trusted_origins`.
+    inner_trusted: ClientWithMiddleware,
+    /// Origins (scheme, host and port) whose GETs go through `inner_trusted`.
+    trusted_origins: Arc<Vec<Origin>>,
     /// One user's credentials by `host:port`, empty on the base client.
     host_credentials: Arc<HashMap<String, HostCredential>>,
 }
 
 impl HttpClient {
     pub fn new(config: &HttpConfig) -> WyrmResult<HttpClient> {
-        let retry_policy = ExponentialBackoff::builder().build_with_max_retries(config.retries);
-
         let user_agent = config.user_agent.as_deref().unwrap_or(concat!(
             env!("CARGO_PKG_NAME"),
             "/",
@@ -106,22 +55,45 @@ impl HttpClient {
         let timeout = Duration::from_secs(config.timeout);
         let connect_timeout = Duration::from_secs(config.connect_timeout);
 
-        let client = ClientBuilder::new(
-            reqwest::Client::builder()
+        let builder = || {
+            let builder = reqwest::Client::builder()
                 .timeout(timeout)
                 .connect_timeout(connect_timeout)
                 .user_agent(user_agent)
-                .gzip(true)
-                .build()?,
-        )
-        .with(LoggingMiddleware)
-        .with(RetryTransientMiddleware::new_with_policy(retry_policy))
-        .build();
+                .gzip(true);
+            if config.allow_private_addresses {
+                builder
+            } else {
+                // A proxy resolves hostnames itself, which would skip the ACL resolver
+                builder.no_proxy()
+            }
+        };
+
+        let acl = private_addresses::acl(config.allow_private_addresses);
+        let inner = acl.configure(builder()).build()?;
+        let inner = with_middleware(inner, Some(acl), config.retries);
+
+        let inner_trusted = if config.allow_private_addresses || config.trusted_origins.is_empty() {
+            inner.clone()
+        } else {
+            with_middleware(builder().build()?, None, config.retries)
+        };
 
         Ok(HttpClient {
-            inner: client,
+            inner,
+            inner_trusted,
+            trusted_origins: Arc::new(config.trusted_origins.clone()),
             host_credentials: Arc::default(),
         })
+    }
+
+    /// The trusted client for URLs on a trusted origin, otherwise the blocking one.
+    fn client_for(&self, url: &Url) -> &ClientWithMiddleware {
+        if self.trusted_origins.contains(&url.origin()) {
+            &self.inner_trusted
+        } else {
+            &self.inner
+        }
     }
 
     /// Copy of this client that sends only the given credentials,
@@ -134,6 +106,8 @@ impl HttpClient {
 
         Self {
             inner: self.inner.clone(),
+            inner_trusted: self.inner_trusted.clone(),
+            trusted_origins: self.trusted_origins.clone(),
             host_credentials: Arc::new(host_credentials),
         }
     }
@@ -164,7 +138,8 @@ impl HttpClient {
     /// Sends a GET with any credential saved for the URL's `host:port` and any conditional headers.
     /// Error statuses (4xx/5xx) become errors; a 304 is returned as a response.
     async fn send(&self, url: &str, validators: Option<&HttpValidators>) -> WyrmResult<Response> {
-        let mut request = self.inner.get(url);
+        let url = Url::parse(url).map_err(|_| HttpClientError::InvalidUrl)?;
+        let mut request = self.client_for(&url).get(url.clone());
 
         if let Some(validators) = validators {
             if let Some(etag) = &validators.etag {
@@ -175,12 +150,7 @@ impl HttpClient {
             }
         }
 
-        let parsed_url = Url::parse(url).ok();
-
-        let credential = parsed_url
-            .as_ref()
-            .and_then(host_key)
-            .and_then(|host| self.host_credentials.get(&host));
+        let credential = host_key(&url).and_then(|host| self.host_credentials.get(&host));
 
         if let Some(credential) = credential {
             debug!(
@@ -198,13 +168,13 @@ impl HttpClient {
             }
         }
 
-        let response = request.send().await?;
+        let response = request.send().await.map_err(send_error)?;
 
         // The status error alone can't tell a missing credential from a wrong one.
         let status = response.status();
         if matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
             let final_url = response.url();
-            let redirect_note = if parsed_url.as_ref() == Some(final_url) {
+            let redirect_note = if &url == final_url {
                 String::new()
             } else {
                 format!(" (redirected to {final_url})")
@@ -265,141 +235,49 @@ impl HttpClient {
         })
     }
 
+    /// Webhook delivery.
     pub async fn post_json(&self, url: &str, body: &serde_json::Value) -> WyrmResult<()> {
-        self.inner
+        let url = Url::parse(url).map_err(|_| HttpClientError::InvalidUrl)?;
+
+        let client = self.client_for(&url);
+
+        client
             .post(url)
             .header(header::CONTENT_TYPE, "application/json")
             .body(body.to_string())
             .send()
-            .await?
+            .await
+            .map_err(send_error)?
             .error_for_status()?;
         Ok(())
     }
 }
 
-/// Key that host credentials are saved and looked up under: `host:port`, lowercased, port
-/// defaulted.
-pub fn host_key(url: &Url) -> Option<String> {
-    Some(format!(
-        "{}:{}",
-        url.host_str()?.to_lowercase(),
-        url.port_or_known_default()?
-    ))
-}
-
-/// Accepts a full URL or a bare `host[:port]` (https assumed).
-pub fn parse_host_key(input: &str) -> WyrmResult<String> {
-    let input = input.trim();
-    let with_scheme = if input.contains("://") {
-        input.to_owned()
-    } else {
-        format!("https://{input}")
-    };
-    Url::parse(&with_scheme)
-        .ok()
-        .and_then(|url| host_key(&url))
-        .ok_or_else(|| WyrmError::InvalidInput("invalid host".into()))
-}
-
-/// Header sent for a custom-header credential; also validates it on write.
-pub fn custom_header(name: &str, value: &str) -> WyrmResult<(HeaderName, HeaderValue)> {
-    let invalid = || WyrmError::InvalidInput("invalid header name or value".into());
-
-    let header_name: HeaderName = name.parse().map_err(|_| invalid())?;
-    let header_value: HeaderValue = value.parse().map_err(|_| invalid())?;
-
-    Ok((header_name, header_value))
+/// Adds logging, the ACL check for literal IP hosts (reqwest skips the resolver for those) and
+/// retries.
+fn with_middleware(
+    client: reqwest::Client,
+    acl: Option<Acl>,
+    retries: u32,
+) -> ClientWithMiddleware {
+    let retry_policy = ExponentialBackoff::builder().build_with_max_retries(retries);
+    let mut builder = ClientBuilder::new(client).with(LoggingMiddleware);
+    if let Some(acl) = acl {
+        builder = builder.with(acl);
+    }
+    builder
+        .with(RetryTransientMiddleware::new_with_policy_and_strategy(
+            retry_policy,
+            BlockedAddressIsFatal,
+        ))
+        .build()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::http::test_servers::{spawn_api_key_echo_server, spawn_etag_server};
     use database::newtypes::{HostCredentialId, UserId};
-
-    fn host_key_of(url: &str) -> Option<String> {
-        host_key(&Url::parse(url).unwrap())
-    }
-
-    #[test]
-    fn host_key_lowercases_and_defaults_port_by_scheme() {
-        assert_eq!(
-            host_key_of("https://Feeds.Example.com/rss").as_deref(),
-            Some("feeds.example.com:443")
-        );
-        // http and https keys differ, so credentials never match a plaintext request.
-        assert_eq!(
-            host_key_of("http://feeds.example.com/rss").as_deref(),
-            Some("feeds.example.com:80")
-        );
-        assert_eq!(
-            host_key_of("https://feeds.example.com:8443/").as_deref(),
-            Some("feeds.example.com:8443")
-        );
-        assert_eq!(host_key_of("mailto:someone@example.com"), None);
-    }
-
-    #[test]
-    fn parse_host_key_accepts_bare_hosts_and_full_urls() {
-        assert_eq!(
-            parse_host_key("feeds.example.com").unwrap(),
-            "feeds.example.com:443"
-        );
-        assert_eq!(
-            parse_host_key("  feeds.example.com  ").unwrap(),
-            "feeds.example.com:443"
-        );
-        assert_eq!(
-            parse_host_key("feeds.example.com:8080").unwrap(),
-            "feeds.example.com:8080"
-        );
-        assert_eq!(
-            parse_host_key("http://feeds.example.com/rss?x=1").unwrap(),
-            "feeds.example.com:80"
-        );
-    }
-
-    #[test]
-    fn parse_host_key_rejects_invalid_input() {
-        assert!(parse_host_key("").is_err());
-        assert!(parse_host_key("not a host").is_err());
-        assert!(parse_host_key("feeds.example.com:notaport").is_err());
-    }
-
-    #[test]
-    fn custom_header_rejects_invalid_names_and_values() {
-        assert!(custom_header("x-api-key", "secret").is_ok());
-        assert!(custom_header("bad name", "secret").is_err());
-        assert!(custom_header("", "secret").is_err());
-        // A newline in the value would let a stored secret inject extra headers.
-        assert!(custom_header("x-api-key", "secret\r\nx-injected: 1").is_err());
-    }
-
-    /// Local server that answers 304 when the request carries
-    /// `If-None-Match: "v1"`, and otherwise 200 with that ETag.
-    async fn spawn_etag_server() -> String {
-        use tokio::io::{AsyncReadExt, AsyncWriteExt};
-
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-
-        tokio::spawn(async move {
-            loop {
-                let (mut socket, _) = listener.accept().await.unwrap();
-                let mut buffer = [0u8; 4096];
-                let read = socket.read(&mut buffer).await.unwrap();
-                let request = String::from_utf8_lossy(&buffer[..read]).to_ascii_lowercase();
-
-                let response = if request.contains("if-none-match: \"v1\"") {
-                    "HTTP/1.1 304 Not Modified\r\nconnection: close\r\n\r\n"
-                } else {
-                    "HTTP/1.1 200 OK\r\netag: \"v1\"\r\ncontent-length: 4\r\nconnection: close\r\n\r\nbody"
-                };
-                socket.write_all(response.as_bytes()).await.unwrap();
-            }
-        });
-
-        format!("http://{address}/feed")
-    }
 
     #[tokio::test]
     async fn fetch_conditional_returns_etag_then_none_on_not_modified() {
@@ -409,6 +287,8 @@ mod tests {
             connect_timeout: 5,
             retries: 0,
             user_agent: None,
+            allow_private_addresses: true,
+            trusted_origins: vec![],
         };
         let client = HttpClient::new(&config).unwrap();
 
@@ -427,37 +307,6 @@ mod tests {
         assert!(revalidated.is_none());
     }
 
-    /// Local server that answers 200 with the request's `x-api-key` value as the body,
-    /// or `none` when the header is missing.
-    async fn spawn_api_key_echo_server() -> String {
-        use tokio::io::{AsyncReadExt, AsyncWriteExt};
-
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let address = listener.local_addr().unwrap();
-
-        tokio::spawn(async move {
-            loop {
-                let (mut socket, _) = listener.accept().await.unwrap();
-                let mut buffer = [0u8; 4096];
-                let read = socket.read(&mut buffer).await.unwrap();
-                let request = String::from_utf8_lossy(&buffer[..read]).to_ascii_lowercase();
-
-                let api_key = request
-                    .lines()
-                    .find_map(|line| line.strip_prefix("x-api-key:"))
-                    .map(str::trim)
-                    .unwrap_or("none");
-                let response = format!(
-                    "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{api_key}",
-                    api_key.len()
-                );
-                socket.write_all(response.as_bytes()).await.unwrap();
-            }
-        });
-
-        format!("http://{address}/feed")
-    }
-
     fn api_key_credential(user_id: i32, host: String, secret: &str) -> HostCredential {
         HostCredential {
             id: HostCredentialId(user_id),
@@ -473,12 +322,14 @@ mod tests {
     #[tokio::test]
     async fn with_credentials_sends_only_that_users_credential() {
         let url = spawn_api_key_echo_server().await;
-        let host = host_key_of(&url).unwrap();
+        let host = host_key(&Url::parse(&url).unwrap()).unwrap();
         let config = HttpConfig {
             timeout: 5,
             connect_timeout: 5,
             retries: 0,
             user_agent: None,
+            allow_private_addresses: true,
+            trusted_origins: vec![],
         };
         let base = HttpClient::new(&config).unwrap();
 

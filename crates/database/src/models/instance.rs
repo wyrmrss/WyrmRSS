@@ -52,6 +52,8 @@ pub struct LocalInstance {
     pub rsshub_instance: Option<String>,
     /// Minimum time between a user's manual refreshes, in seconds.
     pub manual_poll_interval_secs: i32,
+    /// Lets feeds, icons and webhooks reach loopback and private networks.
+    pub allow_private_addresses: bool,
 }
 
 impl LocalInstance {
@@ -122,6 +124,7 @@ pub struct LocalInstanceUpdateForm {
     pub http_retries: Option<i32>,
     pub http_user_agent: Option<Option<String>>,
     pub rsshub_instance: Option<Option<String>>,
+    pub allow_private_addresses: Option<bool>,
 }
 
 #[cfg(all(test, feature = "postgres"))]
@@ -140,6 +143,7 @@ mod tests {
             http_retries: None,
             http_user_agent: None,
             rsshub_instance: None,
+            allow_private_addresses: None,
         }
     }
 

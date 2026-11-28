@@ -23,6 +23,8 @@ pub struct LocalInstanceResponse {
     pub http_user_agent: Option<String>,
     /// RSSHub instance base URL, `null` disables rsshub:// feeds.
     pub rsshub_instance: Option<String>,
+    /// Lets feeds, icons and webhooks reach loopback and private networks.
+    pub allow_private_addresses: Option<bool>,
 }
 
 impl LocalInstanceResponse {
@@ -37,6 +39,7 @@ impl LocalInstanceResponse {
             http_retries: instance.http_retries,
             http_user_agent: instance.http_user_agent,
             rsshub_instance: instance.rsshub_instance.filter(|_| signed_in),
+            allow_private_addresses: signed_in.then_some(instance.allow_private_addresses),
         }
     }
 }

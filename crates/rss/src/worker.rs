@@ -1,9 +1,9 @@
 use crate::{
     filter::CompiledFilters,
     guard::{FeedPollingGuard, PollingFeeds},
-    http::{HttpClient, HttpConfig, HttpValidators},
+    http::{client::HttpClient, config::HttpConfig, validators::HttpValidators},
     icon,
-    url::FeedUrlResolver,
+    url::UrlResolver,
 };
 use chrono::Utc;
 use database::{
@@ -140,7 +140,7 @@ impl FeedWorker {
     async fn poll_user_feeds(&self, user_id: UserId) -> WyrmResult<()> {
         let feeds = Feed::get_all_for_user(&self.db_pool, user_id).await?;
 
-        let resolver = FeedUrlResolver::from(&*self.runtime_settings.read()?);
+        let resolver = UrlResolver::from(&*self.runtime_settings.read()?);
 
         let pollable: Vec<Feed> = feeds
             .into_iter()
@@ -162,7 +162,7 @@ impl FeedWorker {
     async fn poll_all_feeds(&self) -> WyrmResult<()> {
         let feeds = Feed::get_all(&self.db_pool).await?;
 
-        let resolver = FeedUrlResolver::from(&*self.runtime_settings.read()?);
+        let resolver = UrlResolver::from(&*self.runtime_settings.read()?);
 
         let due_feeds: Vec<Feed> = feeds
             .into_iter()
@@ -195,7 +195,7 @@ impl FeedWorker {
             return Ok(());
         }
 
-        let resolver = FeedUrlResolver::from(&*self.runtime_settings.read()?);
+        let resolver = UrlResolver::from(&*self.runtime_settings.read()?);
 
         let credentials = match user_id {
             Some(user_id) => HostCredential::get_all_for_user(&self.db_pool, user_id).await?,
@@ -269,7 +269,7 @@ pub struct FeedTask {
 async fn process_feed(
     pool: &DatabasePool,
     http: &HttpClient,
-    resolver: &FeedUrlResolver,
+    resolver: &UrlResolver,
     task: &FeedTask,
 ) {
     info!("Processing feed {}", task.feed.title);
@@ -302,7 +302,7 @@ async fn process_feed(
 async fn fetch_and_store(
     pool: &DatabasePool,
     http: &HttpClient,
-    resolver: &FeedUrlResolver,
+    resolver: &UrlResolver,
     task: &FeedTask,
 ) -> WyrmResult<Option<HttpValidators>> {
     let fetch_target = resolver.resolve(&task.feed.url)?;
@@ -370,15 +370,18 @@ async fn fetch_and_store(
         // A broken custom template must not abort the poll or send garbage:
         // log and skip this delivery.
         match wyrm_webhook::get_payload(webhook, &task.feed, task.folder.as_deref(), &new_posts) {
-            Ok(payload) => {
-                let http = http.clone();
-                let webhook = webhook.clone();
-                tokio::spawn(async move {
-                    if let Err(e) = http.post_json(&webhook.url, &payload).await {
-                        warn!("webhook {} delivery error: {e}", webhook.name);
-                    }
-                });
-            }
+            Ok(payload) => match resolver.resolve(&webhook.url) {
+                Ok(url) => {
+                    let http = http.clone();
+                    let name = webhook.name.clone();
+                    tokio::spawn(async move {
+                        if let Err(e) = http.post_json(&url, &payload).await {
+                            warn!("webhook {name} delivery error: {e}");
+                        }
+                    });
+                }
+                Err(e) => warn!("webhook {} delivery error: {e}", webhook.name),
+            },
             Err(e) => error!("skipping webhook for feed {}: {e}", task.feed.title),
         }
     }

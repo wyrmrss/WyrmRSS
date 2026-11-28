@@ -17,6 +17,7 @@ function LocalInstanceForm({ initial }: { initial: LocalInstanceResponse }) {
   const [connectTimeout, setConnectTimeout] = useState(String(initial.http_connect_timeout_secs));
   const [retries, setRetries] = useState(String(initial.http_retries));
   const [userAgent, setUserAgent] = useState(initial.http_user_agent ?? "");
+  const [allowPrivateAddresses, setAllowPrivateAddresses] = useState(initial.allow_private_addresses ?? false);
   const update = useUpdateLocalInstance();
   // Desktop is single-user, so registration doesn't apply there.
   const showRegistration = !isTauri();
@@ -31,6 +32,7 @@ function LocalInstanceForm({ initial }: { initial: LocalInstanceResponse }) {
       http_connect_timeout_secs: parseInt(connectTimeout),
       http_retries: parseInt(retries),
       http_user_agent: userAgent.trim() || null,
+      allow_private_addresses: allowPrivateAddresses,
     });
   }
 
@@ -74,6 +76,18 @@ function LocalInstanceForm({ initial }: { initial: LocalInstanceResponse }) {
       <p className="settings-hint">How often each user can refresh their feeds.</p>
 
       <h2 className="settings-section-title">HTTP</h2>
+      <div className="settings-field">
+        <label>Allow private addresses</label>
+        <input
+          type="checkbox"
+          checked={allowPrivateAddresses}
+          onChange={(e) => setAllowPrivateAddresses(e.target.checked)}
+        />
+      </div>
+      <p className="settings-hint">
+        Lets feeds, icons and webhooks reach this machine and your local network. Leave it off unless you trust
+        everyone with an account.
+      </p>
       <div className="settings-field">
         <label>Timeout (s)</label>
         <input type="number" min={1} value={httpTimeout} onChange={(e) => setHttpTimeout(e.target.value)} required />

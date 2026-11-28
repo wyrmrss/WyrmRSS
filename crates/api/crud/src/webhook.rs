@@ -43,12 +43,14 @@ pub async fn create(
     webhook::validate(&data.kind, data.payload_template.as_deref())
         .map_err(|e| WyrmError::WebhookTemplate(e.to_string()))?;
 
+    let url = ctx.url_resolver()?.normalize(&data.url)?;
+
     let webhook = Webhook::create(
         &ctx.db_pool,
         WebhookInsertForm {
             user_id: user.id,
             name: data.name,
-            url: data.url,
+            url,
             kind: data.kind,
             payload_template: data.payload_template,
         },
@@ -72,13 +74,18 @@ pub async fn update(
             .map_err(|e| WyrmError::WebhookTemplate(e.to_string()))?;
     }
 
+    let url = data
+        .url
+        .map(|url| ctx.url_resolver()?.normalize(&url))
+        .transpose()?;
+
     let webhook = Webhook::update(
         &ctx.db_pool,
         WebhookUpdateForm {
             id: path.into_inner(),
             user_id: user.id,
             name: data.name,
-            url: data.url,
+            url,
             kind: Some(data.kind),
             payload_template: data.payload_template,
         },

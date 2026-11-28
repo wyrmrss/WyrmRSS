@@ -41,6 +41,10 @@ pub enum HttpClientError {
     MiddlewareError(#[from] reqwest_middleware::Error),
     #[error("response body exceeds {0} bytes")]
     ResponseTooLarge(usize),
+    #[error("private address blocked")]
+    PrivateAddressBlocked,
+    #[error("invalid URL")]
+    InvalidUrl,
 }
 
 #[derive(thiserror::Error, Debug)]
@@ -161,6 +165,10 @@ impl WyrmError {
     /// client errors expose only curated text.
     fn client_message(&self) -> &str {
         match self {
+            WyrmError::HttpClient(HttpClientError::PrivateAddressBlocked) => {
+                "private address blocked"
+            }
+            WyrmError::HttpClient(HttpClientError::InvalidUrl) => "invalid URL",
             WyrmError::Database(DatabaseError::NotFound) => "not found",
             WyrmError::Database(DatabaseError::Conflict(msg)) => msg,
             WyrmError::Database(DatabaseError::UniqueViolation(_)) => "conflict",
@@ -210,6 +218,10 @@ impl WyrmError {
                 .map(|status| format!("HTTP {}", status.as_u16()))
                 .unwrap_or_else(|| "Connection failed".into()),
             WyrmError::HttpClient(HttpClientError::ResponseTooLarge(_)) => "Feed too large".into(),
+            WyrmError::HttpClient(HttpClientError::PrivateAddressBlocked) => {
+                "Private address blocked".into()
+            }
+            WyrmError::HttpClient(HttpClientError::InvalidUrl) => "Invalid URL".into(),
             WyrmError::ParseFeedError(_) => "Invalid feed".into(),
             WyrmError::Database(_) => "Database error".into(),
             _ => "Fetch failed".into(),
@@ -246,6 +258,10 @@ impl error::ResponseError for WyrmError {
             WyrmError::WebhookTemplate(_) => StatusCode::BAD_REQUEST,
             WyrmError::EmptyFolderName => StatusCode::BAD_REQUEST,
             WyrmError::FeedDiscovery(_) => StatusCode::BAD_REQUEST,
+            WyrmError::HttpClient(HttpClientError::PrivateAddressBlocked) => {
+                StatusCode::BAD_REQUEST
+            }
+            WyrmError::HttpClient(HttpClientError::InvalidUrl) => StatusCode::BAD_REQUEST,
             WyrmError::TooManyRequests(_) => StatusCode::TOO_MANY_REQUESTS,
             WyrmError::Auth(AuthError::RegistrationClosed) => StatusCode::FORBIDDEN,
             WyrmError::Auth(AuthError::AdminRequired) => StatusCode::FORBIDDEN,

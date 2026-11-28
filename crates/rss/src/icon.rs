@@ -8,7 +8,7 @@
 //! Every candidate is fetched and validated before it is stored,
 //! so a 404 page served for a missing favicon never ends up in the database.
 
-use crate::{http::HttpClient, url::FeedUrlResolver};
+use crate::{http::client::HttpClient, url::UrlResolver};
 use chrono::{Duration, Utc};
 use database::{
     DatabasePool,
@@ -45,7 +45,7 @@ pub async fn needs_feed_icon(pool: &DatabasePool, feed: &Feed) -> bool {
 pub async fn ensure_feed_icon(
     pool: &DatabasePool,
     http: &HttpClient,
-    resolver: &FeedUrlResolver,
+    resolver: &UrlResolver,
     feed: &Feed,
     parsed: &feed_rs::model::Feed,
 ) {

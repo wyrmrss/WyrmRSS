@@ -3214,6 +3214,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "reqwest-ssrf-guard"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c206d62b77fb3dad80c6230d87b02585756f267d7a3662d0025879d3cdb7af46"
+dependencies = [
+ "async-trait",
+ "http 1.5.0",
+ "ipnet",
+ "reqwest",
+ "reqwest-middleware",
+ "tokio",
+ "url",
+]
+
+[[package]]
 name = "retry-policies"
 version = "0.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4932,11 +4947,13 @@ dependencies = [
  "reqwest",
  "reqwest-middleware",
  "reqwest-retry",
+ "reqwest-ssrf-guard",
  "scraper",
  "serde",
  "serde_json",
  "tokio",
  "tracing",
+ "url",
  "wyrm_utils",
  "wyrm_webhook",
 ]

@@ -8,6 +8,7 @@ pub struct RuntimeSettings {
     pub http_user_agent: Option<String>,
     pub manual_poll_interval_secs: i32,
     pub rsshub_instance: Option<String>,
+    pub allow_private_addresses: bool,
 }
 
 impl From<&LocalInstance> for RuntimeSettings {
@@ -20,6 +21,7 @@ impl From<&LocalInstance> for RuntimeSettings {
             http_user_agent: s.http_user_agent.clone(),
             manual_poll_interval_secs: s.manual_poll_interval_secs,
             rsshub_instance: s.rsshub_instance.clone(),
+            allow_private_addresses: s.allow_private_addresses,
         }
     }
 }

@@ -13,3 +13,7 @@ also paste a full URL from your instance, such as
 saves it as `rsshub://hackernews`, so it keeps working if you switch instances.
 
 Turning the integration off pauses RSSHub feeds until you turn it back on.
+
+Wyrm can reach your instance on a private address like `http://localhost:1200`
+even when [private addresses](/configuration/runtime-settings/#private-addresses)
+are blocked. Only that exact address and port is allowed.

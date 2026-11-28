@@ -11,7 +11,7 @@ use database::{
 };
 use serde::Deserialize;
 use wyrm_auth::authenticated_user::AuthenticatedUser;
-use wyrm_rss::http::{custom_header, parse_host_key};
+use wyrm_rss::http::host_credentials::{custom_header, parse_host_key};
 use wyrm_utils::{error::WyrmError, result::WyrmResult};
 
 #[derive(Deserialize, ts_rs::TS)]

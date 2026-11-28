@@ -7,8 +7,8 @@ use database::{
 use std::sync::{Arc, RwLock};
 use tokio::sync::mpsc::Sender;
 use wyrm_rss::{
-    http::{HttpClient, HttpConfig},
-    url::FeedUrlResolver,
+    http::{client::HttpClient, config::HttpConfig},
+    url::UrlResolver,
     worker::WorkerCommand,
 };
 use wyrm_utils::result::WyrmResult;
@@ -40,8 +40,8 @@ impl WyrmContext {
     }
 
     /// Builds a feed URL resolver from the runtime settings.
-    pub fn url_resolver(&self) -> WyrmResult<FeedUrlResolver> {
-        Ok(FeedUrlResolver::from(&*self.runtime_settings.read()?))
+    pub fn url_resolver(&self) -> WyrmResult<UrlResolver> {
+        Ok(UrlResolver::from(&*self.runtime_settings.read()?))
     }
 
     /// Deny request if server is running in demo mode.

@@ -52,6 +52,7 @@ pub struct UpdateLocalInstance {
     #[serde(default, with = "serde_with::rust::double_option")]
     #[ts(optional, as = "Option<Option<String>>")]
     rsshub_instance: Option<Option<String>>,
+    allow_private_addresses: Option<bool>,
 }
 
 /// Updates instance-level configuration. Admins only.
@@ -79,6 +80,7 @@ pub async fn update(
                 None => Ok(None),
             })
             .transpose()?,
+        allow_private_addresses: data.allow_private_addresses,
     };
 
     let previous_rsshub = LocalInstance::get(&ctx.db_pool).await?.rsshub_instance;

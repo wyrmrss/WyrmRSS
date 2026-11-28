@@ -40,4 +40,8 @@ http_user_agent: string | null,
 /**
  * RSSHub instance base URL, `null` disables rsshub:// feeds.
  */
-rsshub_instance: string | null, };
+rsshub_instance: string | null, 
+/**
+ * Lets feeds, icons and webhooks reach loopback and private networks.
+ */
+allow_private_addresses: boolean | null, };
