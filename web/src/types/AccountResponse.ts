@@ -2,7 +2,7 @@
 import type { UserId } from "./UserId";
 
 /**
- * The signed-in user's own account.
+ * A user account, the signed-in user's own or one in the admin user list.
  */
 export type AccountResponse = { id: UserId, 
 /**
@@ -24,4 +24,8 @@ is_admin: boolean,
 /**
  * When the user last refreshed their feeds manually.
  */
-last_manual_poll_at: string | null, };
+last_manual_poll_at: string | null, 
+/**
+ * When the user account was created.
+ */
+created_at: string, };

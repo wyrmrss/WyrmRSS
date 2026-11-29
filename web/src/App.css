@@ -1246,6 +1246,35 @@ body.reader-resizing {
   grid-template-columns: 1fr 90px 1fr 60px;
 }
 
+/* ── Users ───────────────────────────────────────────────────── */
+
+/* User columns: username · role · sign-in · joined · actions */
+.users-table .settings-table-header,
+.users-table .settings-table-row {
+  grid-template-columns: 1fr 90px 120px 100px 60px;
+}
+
+.users-self {
+  font-weight: 400;
+  color: var(--text);
+}
+
+/* Not :disabled, which hides table buttons, so the tooltip still shows. */
+.settings-table-btn.users-btn-unavailable {
+  opacity: 0.4;
+  cursor: not-allowed;
+
+  &:hover {
+    background: none;
+    color: var(--text);
+  }
+}
+
+.users-confirm p {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
 /* ── Folders ─────────────────────────────────────────────────── */
 
 /* Folder columns: name · feeds · actions */
@@ -1255,7 +1284,8 @@ body.reader-resizing {
 }
 
 .webhook-kind,
-.credential-kind {
+.credential-kind,
+.user-role {
   display: inline-block;
   width: 72px;
   text-align: center;

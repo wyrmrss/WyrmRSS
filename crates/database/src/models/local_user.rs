@@ -69,6 +69,17 @@ impl LocalUser {
             .map_err(WyrmError::from)
     }
 
+    /// All users, newest first. Unscoped, for the admin user list.
+    pub async fn list(pool: &DatabasePool) -> WyrmResult<Vec<Self>> {
+        let mut conn = pool.get().await?;
+        local_users::table
+            .select(Self::as_select())
+            .order(local_users::created_at.desc())
+            .load(&mut conn)
+            .await
+            .map_err(WyrmError::from)
+    }
+
     /// Takes a connection so callers can run it inside a transaction, e.g. setup with
     /// `claim_setup`.
     pub async fn update(
@@ -109,21 +120,7 @@ impl LocalUser {
         let conn = &mut *pool;
 
         conn.transaction(async |conn| {
-            let admins = local_users::table
-                .filter(local_users::is_admin.eq(true))
-                .select(local_users::id);
-
-            // Locks the admin rows, so two admins deleting themselves at once can't both pass.
-            // SQLite has no row locks but only allows one writer at a time.
-            #[cfg(feature = "postgres")]
-            let admins = admins.for_update();
-            let admin_ids: Vec<UserId> = admins.load(conn).await?;
-
-            if admin_ids == [id] {
-                return Err(WyrmError::Database(DatabaseError::Conflict(
-                    "an instance needs at least one admin".into(),
-                )));
-            }
+            Self::ensure_another_admin(conn, id).await?;
 
             diesel::delete(local_users::table.find(id))
                 .returning(Self::as_returning())
@@ -132,6 +129,48 @@ impl LocalUser {
                 .map_err(WyrmError::from)
         })
         .await
+    }
+
+    /// Promotes or demotes the user.
+    /// Fails with a conflict when demoting the instance's only admin.
+    pub async fn set_admin(pool: &DatabasePool, id: UserId, is_admin: bool) -> WyrmResult<Self> {
+        let mut pool = pool.get().await?;
+        let conn = &mut *pool;
+
+        conn.transaction(async |conn| {
+            if !is_admin {
+                Self::ensure_another_admin(conn, id).await?;
+            }
+
+            diesel::update(local_users::table.find(id))
+                .set(local_users::is_admin.eq(is_admin))
+                .returning(Self::as_returning())
+                .get_result(conn)
+                .await
+                .map_err(WyrmError::from)
+        })
+        .await
+    }
+
+    /// Fails with a conflict if the user is the instance's only admin.
+    /// Call inside a transaction, the admin rows stay locked until it ends.
+    async fn ensure_another_admin(conn: &mut DatabaseConn, id: UserId) -> WyrmResult<()> {
+        let admins = local_users::table
+            .filter(local_users::is_admin.eq(true))
+            .select(local_users::id);
+
+        // Locks the admin rows, so two admins removing themselves at once can't both pass.
+        // SQLite has no row locks but only allows one writer at a time.
+        #[cfg(feature = "postgres")]
+        let admins = admins.for_update();
+        let admin_ids: Vec<UserId> = admins.load(conn).await?;
+
+        if admin_ids == [id] {
+            return Err(WyrmError::Database(DatabaseError::Conflict(
+                "an instance needs at least one admin".into(),
+            )));
+        }
+        Ok(())
     }
 
     pub async fn try_start_manual_poll(
@@ -211,6 +250,20 @@ mod tests {
                 Err(WyrmError::Database(DatabaseError::Conflict(_)))
             ),
             "deleting the only admin should conflict"
+        );
+    }
+
+    /// No test promotes a user: a second admin in the shared database would let
+    /// `delete_refuses_the_only_admin` delete user 1 while it runs.
+    #[tokio::test]
+    async fn set_admin_refuses_demoting_the_only_admin() {
+        let pool = setup_test_db().await;
+        assert!(
+            matches!(
+                LocalUser::set_admin(&pool, UserId(1), false).await,
+                Err(WyrmError::Database(DatabaseError::Conflict(_)))
+            ),
+            "demoting the only admin should conflict"
         );
     }
 
