@@ -21,6 +21,13 @@ create an account from the sign-in screen. New accounts aren't admins.
 If you open sign-up, consider keeping
 [private addresses](/configuration/runtime-settings/#private-addresses) blocked.
 
+## Managing users
+
+Admins see every account under **Users** in **Settings**, with its role, how it
+signs in, and when it joined. From there you can make other users admins or
+remove their admin role, and delete accounts along with everything in them.
+You can also remove your own admin role, as long as another admin is left.
+
 ## Your account
 
 The **Account** section of **Settings** shows who you're signed in as, and lets

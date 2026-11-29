@@ -11,6 +11,7 @@ import { Instance } from "../components/settings/Instance";
 import { Integrations } from "../components/settings/Integrations";
 import { Opml } from "../components/settings/Opml";
 import { Shortcuts } from "../components/settings/Shortcuts";
+import { Users } from "../components/settings/Users";
 import { Webhooks } from "../components/settings/Webhooks";
 import { useAccount } from "../hooks/useAccount";
 import { useIsMobile } from "../hooks/useIsMobile";
@@ -27,11 +28,12 @@ type Tab =
   | "webhooks"
   | "opml"
   | "account"
-  | "instance";
+  | "instance"
+  | "users";
 
 export function SettingsPage() {
   // `?tab=account` opens the account section, e.g. after linking OIDC.
-  const [tab, setTab] = useState<Tab>(() =>
+  const [selectedTab, setTab] = useState<Tab>(() =>
     new URLSearchParams(location.search).get("tab") === "account" ? "account" : "general",
   );
   const isMobile = useIsMobile();
@@ -41,6 +43,10 @@ export function SettingsPage() {
   const { data: account } = useAccount();
   // Desktop acts as user 1, an admin, so it gets the tab too.
   const showAdmin = account?.is_admin === true;
+  // Desktop has a single user, so there's no one to manage.
+  const showUsers = showAdmin && !isTauri();
+  // After demoting yourself, an open admin tab falls back to General.
+  const tab = !showAdmin && (selectedTab === "instance" || selectedTab === "users") ? "general" : selectedTab;
 
   return (
     <div className="settings-page">
@@ -118,6 +124,14 @@ export function SettingsPage() {
             >
               Instance
             </button>
+            {showUsers && (
+              <button
+                className={`settings-tab${tab === "users" ? " active" : ""}`}
+                onClick={() => setTab("users")}
+              >
+                Users
+              </button>
+            )}
           </>
         )}
       </div>
@@ -134,6 +148,7 @@ export function SettingsPage() {
         {tab === "opml" && <Opml />}
         {tab === "account" && showAccount && <Account />}
         {tab === "instance" && showAdmin && <Instance />}
+        {tab === "users" && showUsers && <Users />}
         <div className="settings-app-version">v{version}</div>
       </div>
     </div>

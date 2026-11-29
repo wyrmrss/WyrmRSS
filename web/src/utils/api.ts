@@ -6,6 +6,7 @@ import type { WebhookId } from "../types/WebhookId";
 import type { FolderId } from "../types/FolderId";
 import type { HostCredentialId } from "../types/HostCredentialId";
 import type { ShortcutAction } from "../types/ShortcutAction";
+import type { UserId } from "../types/UserId";
 
 // Same-origin by default (self-hosted, reverse-proxied). The desktop build
 // points this at the embedded backend's dynamic local port at startup.
@@ -80,6 +81,8 @@ export const ENDPOINTS = {
   },
   admin: {
     instance: () => `${apiBase()}/admin/instance`,
+    users: () => `${apiBase()}/admin/users`,
+    user: (id: UserId) => `${apiBase()}/admin/users/${id}`,
   },
   account: {
     get: () => `${apiBase()}/account`,
