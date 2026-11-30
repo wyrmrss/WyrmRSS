@@ -52,13 +52,14 @@ jobs:
       - name: Clippy
         run: cargo clippy -- -D warnings
       - name: Machete
-        uses: bnjbvr/cargo-machete@v0.9.2
+        uses: bnjbvr/cargo-machete@v0.10.1
       - name: Build
         run: cargo build --verbose
       - name: Test
         run: cargo test --verbose
         env:
           WYRM_DATABASE_CONNECTION: postgres://wyrm:wyrm@localhost:5432/wyrm
+          WYRM_PUBLIC_URL: http://localhost:3001
 
   build-frontend:
     runs-on: ubuntu-latest

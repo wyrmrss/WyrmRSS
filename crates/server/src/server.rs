@@ -1,10 +1,13 @@
 use actix_web::{App, HttpServer, dev::ServerHandle, web};
 use api_utils::context::WyrmContext;
-use database::{models::settings::Settings, utils::settings::RuntimeSettings};
+use database::models::instance::LocalInstance;
 use std::sync::{Arc, RwLock};
-use tracing::info;
+use tracing::{info, warn};
 use wyrm_auth::Auth;
-use wyrm_rss::worker::{FeedWorker, WorkerCommand};
+use wyrm_rss::{
+    scheduled_tasks,
+    worker::{FeedWorker, WorkerCommand},
+};
 use wyrm_utils::{
     config::WyrmStartupConfig,
     error::{DatabaseError, HttpServerError},
@@ -12,9 +15,10 @@ use wyrm_utils::{
 };
 
 pub async fn start_server() -> WyrmResult<()> {
-    info!("Loading settings");
+    info!("Loading startup config");
     let startup_conf = WyrmStartupConfig::load()?;
-    let auth = web::Data::new(Auth::new(&startup_conf)?);
+
+    let mut auth = Auth::new(&startup_conf)?;
 
     info!("Establishing database connection for migrations");
     let mut db_sync_conn = database::establish_sync_connection(&startup_conf)?;
@@ -25,23 +29,35 @@ pub async fn start_server() -> WyrmResult<()> {
     info!("Creating database pool");
     let db_pool = database::create_pool(&startup_conf).await?;
 
-    let settings = Settings::get(&db_pool).await?;
+    let instance = LocalInstance::get(&db_pool).await?;
 
-    let rs = RuntimeSettings::from(&settings);
+    // Instance not yet set up. Generate token and log it.
+    if !instance.is_setup {
+        auth = auth.with_setup_token();
+    }
 
-    let runtime_settings = Arc::new(RwLock::new(rs));
+    if let Some(token) = auth.setup_token() {
+        warn!("No owner account yet. Open Wyrm and enter this setup token: {token}");
+    }
+
+    let auth = web::Data::new(auth);
+
+    let local_instance = LocalInstance::get(&db_pool).await?;
+    let local_instance = Arc::new(RwLock::new(local_instance));
 
     let (tx, rx) = tokio::sync::mpsc::channel::<WorkerCommand>(1);
 
     let ctx = web::Data::new(WyrmContext {
         db_pool: db_pool.clone(),
-        runtime_settings: runtime_settings.clone(),
+        local_instance: local_instance.clone(),
         worker_tx: tx,
         run_as_demo: startup_conf.run_as_demo,
     });
 
+    scheduled_tasks::spawn(db_pool.clone());
+
     tokio::spawn(async move {
-        let mut rss_worker = FeedWorker::new(db_pool, runtime_settings);
+        let mut rss_worker = FeedWorker::new(db_pool, local_instance);
         let _ = rss_worker.run(rx).await;
     });
 
