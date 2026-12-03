@@ -1,6 +1,5 @@
 use crate::{
-    DatabaseConn,
-    DatabasePool,
+    DatabaseConn, DatabasePool,
     models::local_user::{LocalUser, LocalUserUpdateForm},
     newtypes::UserId,
     schema::{self, local_instance},
@@ -56,6 +55,8 @@ pub struct LocalInstance {
     pub allow_private_addresses: bool,
     /// Whether accounts can sign in with a password. Only enforced while OIDC is configured.
     pub allow_password_login: bool,
+    /// Whether the Fever API is served at `/fever/`. Off by default.
+    pub fever_enabled: bool,
 }
 
 impl LocalInstance {
@@ -108,6 +109,7 @@ impl LocalInstance {
                 username: Some(username),
                 password_hash: Some(password_hash),
                 oidc_subject: None,
+                fever_api_key_hash: None,
             };
             LocalUser::update(conn, UserId(1), form).await
         })
@@ -128,6 +130,7 @@ pub struct LocalInstanceUpdateForm {
     pub rsshub_instance: Option<Option<String>>,
     pub allow_private_addresses: Option<bool>,
     pub allow_password_login: Option<bool>,
+    pub fever_enabled: Option<bool>,
 }
 
 #[cfg(all(test, feature = "postgres"))]
@@ -148,6 +151,7 @@ mod tests {
             rsshub_instance: None,
             allow_private_addresses: None,
             allow_password_login: None,
+            fever_enabled: None,
         }
     }
 

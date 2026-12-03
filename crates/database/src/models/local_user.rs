@@ -1,6 +1,5 @@
 use crate::{
-    DatabaseConn,
-    DatabasePool,
+    DatabaseConn, DatabasePool,
     models::settings::Settings,
     newtypes::UserId,
     schema::{self, local_users},
@@ -26,9 +25,13 @@ pub struct LocalUser {
     pub oidc_subject: Option<String>,
     /// Whether user is admin.
     pub is_admin: bool,
+    /// When the user was created.
     pub created_at: DateTime<Utc>,
     /// When the user last started a manual refresh, for the rate limit.
     pub last_manual_poll_at: Option<DateTime<Utc>>,
+    /// SHA-256 of the Fever api_key, md5("username:fever password").
+    /// `None` until the user sets a Fever password.
+    pub fever_api_key_hash: Option<String>,
 }
 
 impl LocalUser {
@@ -212,6 +215,8 @@ pub struct LocalUserUpdateForm {
     pub password_hash: Option<String>,
     /// The OIDC provider's `sub`. Replaces any subject already linked.
     pub oidc_subject: Option<String>,
+    /// SHA-256 of the Fever api_key. Replaces any key already set.
+    pub fever_api_key_hash: Option<String>,
 }
 
 #[cfg(all(test, feature = "postgres"))]

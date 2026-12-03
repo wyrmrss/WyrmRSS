@@ -1,6 +1,5 @@
 use actix_web::{
-    HttpRequest,
-    HttpResponse,
+    HttpRequest, HttpResponse,
     http::header,
     web::{Data, Json},
 };
@@ -141,6 +140,7 @@ pub async fn update_password(
             username: None,
             password_hash: Some(password_hash),
             oidc_subject: None,
+            fever_api_key_hash: None,
         },
     )
     .await?;

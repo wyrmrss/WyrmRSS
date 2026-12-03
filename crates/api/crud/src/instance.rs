@@ -1,6 +1,5 @@
 use actix_web::{
-    HttpRequest,
-    HttpResponse,
+    HttpRequest, HttpResponse,
     web::{Data, Json},
 };
 use api_utils::{context::WyrmContext, responses::instance::LocalInstanceResponse};
@@ -52,6 +51,7 @@ pub struct UpdateLocalInstance {
     rsshub_instance: Option<Option<String>>,
     allow_private_addresses: Option<bool>,
     allow_password_login: Option<bool>,
+    fever_enabled: Option<bool>,
 }
 
 /// Updates instance-level configuration. Admins only.
@@ -88,6 +88,7 @@ pub async fn update(
             .transpose()?,
         allow_private_addresses: data.allow_private_addresses,
         allow_password_login: data.allow_password_login,
+        fever_enabled: data.fever_enabled,
     };
 
     let instance = LocalInstance::update(&ctx.db_pool, form).await?;
