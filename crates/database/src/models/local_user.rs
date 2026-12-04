@@ -72,6 +72,21 @@ impl LocalUser {
             .map_err(WyrmError::from)
     }
 
+    /// For the Fever API. None when no user has that key hash.
+    pub async fn get_by_fever_api_key_hash(
+        pool: &DatabasePool,
+        hash: &str,
+    ) -> WyrmResult<Option<Self>> {
+        let mut conn = pool.get().await?;
+        local_users::table
+            .filter(local_users::fever_api_key_hash.eq(hash))
+            .select(Self::as_select())
+            .first(&mut conn)
+            .await
+            .optional()
+            .map_err(WyrmError::from)
+    }
+
     /// All users, newest first. Unscoped, for the admin user list.
     pub async fn list(pool: &DatabasePool) -> WyrmResult<Vec<Self>> {
         let mut conn = pool.get().await?;

@@ -4,6 +4,7 @@ members = [
   "crates/auth",
   "crates/api/api",
   "crates/api/crud",
+  "crates/api/fever",
   "crates/api/routes",
   "crates/api/utils",
   "crates/database",
@@ -49,6 +50,7 @@ futures = "0.3.32"
 getrandom = "0.4.2"
 hex = "0.4.3"
 libsqlite3-sys = { version = "0.38.2", features = ["bundled"] }
+md-5 = "0.11.0"
 openidconnect = { version = "4.1.0", default-features = false, features = [
   "timing-resistant-secret-traits",
 ] }
