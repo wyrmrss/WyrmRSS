@@ -85,6 +85,7 @@ diesel::table! {
         rsshub_instance -> Nullable<Text>,
         manual_poll_interval_secs -> Integer,
         allow_private_addresses -> Bool,
+        allow_password_login -> Bool,
     }
 }
 
@@ -134,11 +135,16 @@ diesel::table! {
 }
 
 diesel::table! {
+    use diesel::sql_types::*;
+    use crate::models::session::AuthMethodMapping;
+
     sessions (token_hash) {
         token_hash -> Text,
         expires_at -> TimestamptzSqlite,
         last_seen_at -> TimestamptzSqlite,
         user_id -> Integer,
+        auth_method -> AuthMethodMapping,
+        created_at -> TimestamptzSqlite,
     }
 }
 

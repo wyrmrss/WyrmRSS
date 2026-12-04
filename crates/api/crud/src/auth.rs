@@ -5,7 +5,7 @@ use actix_web::{
     web::{Data, Json},
 };
 use api_utils::context::WyrmContext;
-use database::models::local_user::LocalUser;
+use database::models::{local_user::LocalUser, session::AuthMethod};
 use serde::Deserialize;
 use wyrm_auth::{
     Auth,
@@ -29,6 +29,14 @@ pub async fn login(
     ctx: Data<WyrmContext>,
     auth: Data<Auth>,
 ) -> WyrmResult<HttpResponse> {
+    let allow_password_login = ctx.local_instance.read()?.allow_password_login;
+    if !auth
+        .methods(allow_password_login)
+        .contains(&AuthMethod::Password)
+    {
+        return Err(AuthError::AuthMethodDisabled("password".into()).into());
+    }
+
     let sessions = auth.sessions();
 
     sessions.check_csrf(&req)?;
@@ -54,7 +62,9 @@ pub async fn login(
         return Err(AuthError::InvalidCredentials.into());
     }
 
-    let authenticated = sessions.create(&ctx.db_pool, user).await?;
+    let authenticated = sessions
+        .create(&ctx.db_pool, user, AuthMethod::Password)
+        .await?;
 
     let mut response = HttpResponse::NoContent();
     authenticated.set_cookie(&mut response);

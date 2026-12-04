@@ -13,21 +13,11 @@ pub mod username;
 
 #[cfg(feature = "oidc")]
 use crate::oidc::Oidc;
-use crate::session::SessionManager;
+use crate::{authenticated_user::SignIn, session::SessionManager};
 use actix_web::HttpRequest;
-use database::DatabasePool;
-use serde::Serialize;
+use database::{DatabasePool, models::session::AuthMethod};
 use sha2::{Digest, Sha256};
 use wyrm_utils::{config::WyrmStartupConfig, result::WyrmResult};
-
-/// Sign-in methods enabled on this instance, as reported to the frontend.
-#[derive(Serialize, ts_rs::TS)]
-#[serde(rename_all = "snake_case")]
-#[ts(rename_all = "snake_case", export)]
-pub enum AuthMethod {
-    Oidc,
-    Password,
-}
 
 pub struct Auth {
     desktop_key: Option<String>,
@@ -50,13 +40,26 @@ impl Auth {
         })
     }
 
-    pub fn methods(&self) -> Vec<AuthMethod> {
+    pub fn methods(&self, allow_password_login: bool) -> Vec<AuthMethod> {
         let mut methods = Vec::new();
         if self.oidc_enabled() {
             methods.push(AuthMethod::Oidc);
         }
-        methods.push(AuthMethod::Password);
+        if self.password_enabled(allow_password_login) {
+            methods.push(AuthMethod::Password);
+        }
         methods
+    }
+
+    /// Password login is only turned off while OIDC is configured.
+    fn password_enabled(&self, allow_password_login: bool) -> bool {
+        allow_password_login || !self.oidc_enabled()
+    }
+
+    /// False for a password session while password login is off.
+    pub fn session_allowed(&self, sign_in: Option<&SignIn>, allow_password_login: bool) -> bool {
+        self.password_enabled(allow_password_login)
+            || sign_in.is_none_or(|sign_in| sign_in.auth_method != AuthMethod::Password)
     }
 
     /// True when OIDC is compiled in and configured.
@@ -110,11 +113,19 @@ impl Auth {
 
     /// True when the request carries the desktop key or an active session.
     /// For public routes, which the auth middleware doesn't run on.
-    pub async fn is_signed_in(&self, pool: &DatabasePool, req: &HttpRequest) -> WyrmResult<bool> {
+    pub async fn is_signed_in(
+        &self,
+        pool: &DatabasePool,
+        req: &HttpRequest,
+        allow_password_login: bool,
+    ) -> WyrmResult<bool> {
         if self.desktop_key_valid(req) {
             return Ok(true);
         }
-        Ok(self.sessions.authenticate(pool, req).await?.is_some())
+        let authenticated = self.sessions.authenticate(pool, req).await?;
+        Ok(authenticated.is_some_and(|authenticated| {
+            self.session_allowed(authenticated.user.sign_in.as_ref(), allow_password_login)
+        }))
     }
 }
 
@@ -140,11 +151,74 @@ mod tests {
     #[cfg(feature = "oidc")]
     #[test]
     fn oidc_is_listed_with_password() {
+        use database::models::session::AuthMethod;
+
         let auth = Auth::new(&oidc_config()).expect("valid config");
         assert!(matches!(
-            auth.methods().as_slice(),
+            auth.methods(true).as_slice(),
             [AuthMethod::Oidc, AuthMethod::Password]
         ));
         assert!(auth.oidc().is_ok());
+    }
+
+    #[cfg(feature = "oidc")]
+    #[test]
+    fn password_is_hidden_when_turned_off_with_oidc() {
+        let auth = Auth::new(&oidc_config()).expect("valid config");
+        assert!(matches!(auth.methods(false).as_slice(), [AuthMethod::Oidc]));
+    }
+
+    #[test]
+    fn password_stays_on_without_oidc() {
+        let config = WyrmStartupConfig {
+            public_url: "https://rss.example.com".into(),
+            ..Default::default()
+        };
+        let auth = Auth::new(&config).expect("valid config");
+        assert!(matches!(
+            auth.methods(false).as_slice(),
+            [AuthMethod::Password]
+        ));
+    }
+
+    fn sign_in_with(auth_method: AuthMethod) -> SignIn {
+        SignIn {
+            auth_method,
+            signed_in_at: chrono::Utc::now(),
+        }
+    }
+
+    #[cfg(feature = "oidc")]
+    #[test]
+    fn password_session_is_blocked_when_turned_off_with_oidc() {
+        let auth = Auth::new(&oidc_config()).expect("valid config");
+        let password = sign_in_with(AuthMethod::Password);
+        let oidc = sign_in_with(AuthMethod::Oidc);
+
+        assert!(!auth.session_allowed(Some(&password), false));
+        assert!(auth.session_allowed(Some(&oidc), false));
+        // The desktop key has no session.
+        assert!(auth.session_allowed(None, false));
+    }
+
+    #[cfg(feature = "oidc")]
+    #[test]
+    fn password_session_is_allowed_while_password_login_is_on() {
+        let auth = Auth::new(&oidc_config()).expect("valid config");
+        let password = sign_in_with(AuthMethod::Password);
+
+        assert!(auth.session_allowed(Some(&password), true));
+    }
+
+    #[test]
+    fn password_session_is_allowed_without_oidc() {
+        let config = WyrmStartupConfig {
+            public_url: "https://rss.example.com".into(),
+            ..Default::default()
+        };
+        let auth = Auth::new(&config).expect("valid config");
+        let password = sign_in_with(AuthMethod::Password);
+
+        assert!(auth.session_allowed(Some(&password), false));
     }
 }

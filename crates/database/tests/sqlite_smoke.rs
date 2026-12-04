@@ -17,7 +17,7 @@ use database::{
     models::{
         feed::{DisplayMode, Feed, FeedInsertForm, FeedUpdateForm},
         post::{Post, PostInsertForm},
-        session::{Session, SessionInsertForm},
+        session::{AuthMethod, Session, SessionInsertForm},
     },
     newtypes::{FeedId, Filters, UserId},
     run_migrations,
@@ -117,6 +117,7 @@ fn session_form(token_hash: &str, expires_at: DateTime<Utc>) -> SessionInsertFor
     SessionInsertForm {
         token_hash: token_hash.to_string(),
         user_id: UserId(1),
+        auth_method: AuthMethod::Password,
         expires_at,
         last_seen_at: Utc::now(),
     }
@@ -343,6 +344,7 @@ async fn rsshub_instance_persists_and_partial_updates_preserve_it() {
             http_user_agent: None,
             rsshub_instance: instance.map(|value| value.map(String::from)),
             allow_private_addresses: None,
+            allow_password_login: None,
         }
     }
 
