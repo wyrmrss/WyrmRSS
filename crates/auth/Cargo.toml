@@ -14,6 +14,7 @@ chrono = { workspace = true }
 database = { path = "../database", default-features = false }
 getrandom = { workspace = true }
 hex = { workspace = true }
+md-5 = { workspace = true }
 openidconnect = { workspace = true, optional = true }
 reqwest = { workspace = true, optional = true }
 serde = { workspace = true }

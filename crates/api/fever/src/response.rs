@@ -1,0 +1,30 @@
+use crate::objects::{feed::FeverFeed, feeds_group::FeverFeedsGroup, group::FeverGroup};
+use actix_web::web::Json;
+use serde::Serialize;
+
+/// The fields every Fever response starts with.
+#[derive(Serialize, Default)]
+pub struct FeverResponse {
+    pub api_version: i32,
+    pub auth: i32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_refreshed_on_time: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub groups: Option<Vec<FeverGroup>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub feeds_groups: Option<Vec<FeverFeedsGroup>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub feeds: Option<Vec<FeverFeed>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unread_item_ids: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub saved_item_ids: Option<String>,
+}
+
+pub(crate) fn unauthenticated() -> Json<FeverResponse> {
+    Json(FeverResponse {
+        api_version: 3,
+        auth: 0,
+        ..Default::default()
+    })
+}
