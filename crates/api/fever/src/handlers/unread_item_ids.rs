@@ -10,7 +10,6 @@ pub async fn handle(
     response: &mut FeverResponse,
 ) -> WyrmResult<()> {
     let ids = Post::unread_ids_for_user(&ctx.db_pool, user_id).await?;
-
     response.unread_item_ids = Some(join_ids(&ids));
     Ok(())
 }
