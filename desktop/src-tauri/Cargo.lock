@@ -317,11 +317,12 @@ dependencies = [
 
 [[package]]
 name = "api_fever"
-version = "0.41.0"
+version = "0.42.0"
 dependencies = [
  "actix-web",
  "api_utils",
  "database",
+ "serde",
  "wyrm_auth",
  "wyrm_utils",
 ]
