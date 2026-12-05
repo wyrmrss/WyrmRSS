@@ -118,6 +118,23 @@ impl Feed {
             .map_err(WyrmError::from)
     }
 
+    /// Fever API: `last_refreshed_on_time`
+    /// The newest successful fetch across the user's feeds, or None if none was fetched yet.
+    pub async fn last_fetched_at_for_user(
+        pool: &DatabasePool,
+        user_id: UserId,
+    ) -> WyrmResult<Option<DateTime<Utc>>> {
+        let mut conn = pool.get().await?;
+        let newest = Self::owned(user_id)
+            .filter(feeds::last_fetched_at.is_not_null())
+            .select(feeds::last_fetched_at)
+            .order(feeds::last_fetched_at.desc())
+            .first::<Option<DateTime<Utc>>>(&mut conn)
+            .await
+            .optional()
+            .map_err(WyrmError::from)?;
+        Ok(newest.flatten())
+    }
     pub async fn create(pool: &DatabasePool, mut form: FeedInsertForm) -> WyrmResult<Self> {
         let mut conn = pool.get().await?;
         let conn = &mut *conn;

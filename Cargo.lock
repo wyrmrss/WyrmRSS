@@ -308,6 +308,7 @@ dependencies = [
  "actix-web",
  "api_utils",
  "database",
+ "serde",
  "wyrm_auth",
  "wyrm_utils",
 ]

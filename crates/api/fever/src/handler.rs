@@ -1,8 +1,75 @@
-use actix_web::HttpResponse;
+use actix_web::web::{Data, Form, Json, Query};
+use api_utils::context::WyrmContext;
+use database::models::feed::Feed;
+use serde::Deserialize;
+use wyrm_utils::result::WyrmResult;
 
-/// Placeholder until authentication is in. Answers every request as unauthenticated.
-pub async fn handle() -> HttpResponse {
-    HttpResponse::Ok()
-        .content_type("application/json")
-        .body(r#"{"api_version":3,"auth":0}"#)
+use crate::{
+    auth,
+    handlers::{feeds, feeds_groups, groups, saved_item_ids, unread_item_ids},
+    response::{self, FeverResponse},
+};
+
+#[derive(Deserialize)]
+pub struct FeverQuery {
+    groups: Option<String>,
+    feeds: Option<String>,
+    favicons: Option<String>,
+    items: Option<String>,
+    unread_item_ids: Option<String>,
+    saved_item_ids: Option<String>,
+    // carry values, and come with `items`
+    since_id: Option<i64>,
+    max_id: Option<i64>,
+    with_ids: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub struct FeverForm {
+    api_key: Option<String>,
+}
+
+pub async fn handle(
+    query: Query<FeverQuery>,
+    form: Option<Form<FeverForm>>,
+    ctx: Data<WyrmContext>,
+) -> WyrmResult<Json<FeverResponse>> {
+    let Some(api_key) = form.as_ref().and_then(|form| form.api_key.as_deref()) else {
+        return Ok(response::unauthenticated());
+    };
+
+    let Some(local_user) = auth::authenticate(&ctx, api_key).await? else {
+        return Ok(response::unauthenticated());
+    };
+
+    let last_fetched_at = Feed::last_fetched_at_for_user(&ctx.db_pool, local_user.id).await?;
+
+    let mut response = FeverResponse {
+        api_version: 3,
+        auth: 1,
+        last_refreshed_on_time: Some(last_fetched_at.map_or(0, |time| time.timestamp())),
+        ..Default::default()
+    };
+
+    if query.groups.is_some() {
+        groups::handle(&ctx, local_user.id, &mut response).await?;
+    }
+
+    if query.groups.is_some() || query.feeds.is_some() {
+        feeds_groups::handle(&ctx, local_user.id, &mut response).await?;
+    }
+
+    if query.feeds.is_some() {
+        feeds::handle(&ctx, local_user.id, &mut response).await?;
+    }
+
+    if query.unread_item_ids.is_some() {
+        unread_item_ids::handle(&ctx, local_user.id, &mut response).await?;
+    }
+
+    if query.saved_item_ids.is_some() {
+        saved_item_ids::handle(&ctx, local_user.id, &mut response).await?;
+    }
+
+    Ok(Json(response))
 }
