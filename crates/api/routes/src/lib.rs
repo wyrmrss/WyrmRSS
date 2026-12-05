@@ -19,7 +19,8 @@ pub fn config(cfg: &mut web::ServiceConfig) {
             .configure(fever::public_config)
             .service(
                 web::scope("/v1")
-                    // Public routes are single resources: a scope here would claim its whole prefix.
+                    // Public routes are single resources: a scope here would claim its whole
+                    // prefix.
                     .configure(auth::public_config)
                     .configure(instance::public_config)
                     .service(

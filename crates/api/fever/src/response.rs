@@ -1,7 +1,6 @@
+use crate::objects::{feed::FeverFeed, feeds_group::FeverFeedsGroup, group::FeverGroup};
 use actix_web::web::Json;
 use serde::Serialize;
-
-use crate::objects::{feed::FeverFeed, feeds_group::FeverFeedsGroup, group::FeverGroup};
 
 /// The fields every Fever response starts with.
 #[derive(Serialize, Default)]

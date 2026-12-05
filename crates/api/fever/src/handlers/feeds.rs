@@ -1,15 +1,14 @@
-use api_utils::context::WyrmContext;
-use database::{models::feed::Feed, newtypes::UserId};
-use wyrm_utils::result::WyrmResult;
-
 use crate::{objects::feed::FeverFeed, response::FeverResponse};
+use api_utils::context::WyrmContext;
+use database::{newtypes::UserId, views::fever};
+use wyrm_utils::result::WyrmResult;
 
 pub async fn handle(
     ctx: &WyrmContext,
     user_id: UserId,
     response: &mut FeverResponse,
 ) -> WyrmResult<()> {
-    let feeds = Feed::get_all_for_user(&ctx.db_pool, user_id).await?;
+    let feeds = fever::feeds(&ctx.db_pool, user_id).await?;
     response.feeds = Some(feeds.into_iter().map(FeverFeed::from).collect());
     Ok(())
 }

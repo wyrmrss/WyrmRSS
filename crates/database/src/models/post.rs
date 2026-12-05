@@ -1,8 +1,9 @@
 use crate::{
-    DatabaseConn, DatabasePool,
+    DatabaseConn,
+    DatabasePool,
     models::{
         expired::{ExpiredPost, ExpiredPostInsertForm},
-        feed::{DisplayMode, Feed},
+        feed::Feed,
     },
     newtypes::{FeedId, FolderId, PostId, UserId},
     schema::{
@@ -363,43 +364,6 @@ impl Post {
             Ok::<usize, WyrmError>(count)
         })
         .await
-    }
-
-    /// Fever API: `unread_item_ids`
-    /// IDs of the user's unread posts, excluding Radar feeds (they don't track read state).
-    pub async fn unread_ids_for_user(
-        pool: &DatabasePool,
-        user_id: UserId,
-    ) -> WyrmResult<Vec<PostId>> {
-        let mut conn = pool.get().await?;
-        Self::owned(user_id)
-            .filter(posts::is_read.eq(false))
-            .filter(
-                posts::feed_id.eq_any(
-                    feeds::table
-                        .filter(feeds::display_mode.ne(DisplayMode::Radar))
-                        .select(feeds::id),
-                ),
-            )
-            .select(posts::id)
-            .load(&mut conn)
-            .await
-            .map_err(WyrmError::from)
-    }
-
-    /// Fever API: `saved_item_ids`
-    /// IDs of the user's Read Later posts, from all display modes.
-    pub async fn saved_ids_for_user(
-        pool: &DatabasePool,
-        user_id: UserId,
-    ) -> WyrmResult<Vec<PostId>> {
-        let mut conn = pool.get().await?;
-        Self::owned(user_id)
-            .filter(posts::bookmarked.eq(true))
-            .select(posts::id)
-            .load(&mut conn)
-            .await
-            .map_err(WyrmError::from)
     }
 }
 

@@ -1,7 +1,6 @@
+use crate::utils::join_ids;
 use database::newtypes::{FeedId, FolderId};
 use serde::Serialize;
-
-use crate::utils::join_ids;
 
 #[derive(Serialize)]
 pub struct FeverFeedsGroup {

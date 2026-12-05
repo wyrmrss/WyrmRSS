@@ -1,14 +1,13 @@
-use actix_web::web::{Data, Form, Json, Query};
-use api_utils::context::WyrmContext;
-use database::models::feed::Feed;
-use serde::Deserialize;
-use wyrm_utils::result::WyrmResult;
-
 use crate::{
     auth,
     handlers::{feeds, feeds_groups, groups, saved_item_ids, unread_item_ids},
     response::{self, FeverResponse},
 };
+use actix_web::web::{Data, Form, Json, Query};
+use api_utils::context::WyrmContext;
+use database::views::fever;
+use serde::Deserialize;
+use wyrm_utils::result::WyrmResult;
 
 #[derive(Deserialize)]
 pub struct FeverQuery {
@@ -42,7 +41,7 @@ pub async fn handle(
         return Ok(response::unauthenticated());
     };
 
-    let last_fetched_at = Feed::last_fetched_at_for_user(&ctx.db_pool, local_user.id).await?;
+    let last_fetched_at = fever::last_refreshed_on_time(&ctx.db_pool, local_user.id).await?;
 
     let mut response = FeverResponse {
         api_version: 3,

@@ -1,20 +1,18 @@
-use std::collections::HashMap;
-
+use crate::{objects::feeds_group::FeverFeedsGroup, response::FeverResponse};
 use api_utils::context::WyrmContext;
 use database::{
-    models::feed::Feed,
     newtypes::{FeedId, FolderId, UserId},
+    views::fever,
 };
+use std::collections::HashMap;
 use wyrm_utils::result::WyrmResult;
-
-use crate::{objects::feeds_group::FeverFeedsGroup, response::FeverResponse};
 
 pub async fn handle(
     ctx: &WyrmContext,
     user_id: UserId,
     response: &mut FeverResponse,
 ) -> WyrmResult<()> {
-    let feeds = Feed::get_all_for_user(&ctx.db_pool, user_id).await?;
+    let feeds = fever::feeds(&ctx.db_pool, user_id).await?;
 
     let mut feed_ids_by_folder: HashMap<FolderId, Vec<FeedId>> = HashMap::new();
     for feed in &feeds {

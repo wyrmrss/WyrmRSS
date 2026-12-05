@@ -1,8 +1,7 @@
+use crate::{objects::group::FeverGroup, response::FeverResponse};
 use api_utils::context::WyrmContext;
 use database::{models::folder::Folder, newtypes::UserId};
 use wyrm_utils::result::WyrmResult;
-
-use crate::{objects::group::FeverGroup, response::FeverResponse};
 
 pub async fn handle(
     ctx: &WyrmContext,
