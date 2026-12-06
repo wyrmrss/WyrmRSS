@@ -14,6 +14,10 @@ username: string,
  */
 has_password: boolean, 
 /**
+ * Whether the user has a fever password set.
+ */
+has_fever_password: boolean, 
+/**
  * Whether an OIDC identity is linked to the account.
  */
 oidc_linked: boolean, 
