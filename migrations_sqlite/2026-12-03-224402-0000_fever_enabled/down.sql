@@ -3,3 +3,4 @@ ALTER TABLE local_users
 
 ALTER TABLE local_instance
     DROP COLUMN fever_enabled;
+
