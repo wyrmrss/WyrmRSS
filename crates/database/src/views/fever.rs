@@ -6,7 +6,7 @@ use crate::{
         feed::{DisplayMode, Feed},
         post::Post,
     },
-    newtypes::{PostId, UserId},
+    newtypes::{FeedId, FolderId, PostId, UserId},
     schema::{feeds, posts},
 };
 use chrono::{DateTime, Utc};
@@ -36,8 +36,7 @@ fn non_radar_feed_ids() -> _ {
         .select(feeds::id)
 }
 
-/// Fever API: `items`
-/// One page of the user's posts, Radar feeds excluded except through `WithIds`.
+/// items: one page of the user's posts, Radar feeds excluded except through `WithIds`.
 pub async fn items(
     pool: &DatabasePool,
     user_id: UserId,
@@ -71,8 +70,7 @@ pub async fn items(
     query.load(&mut conn).await.map_err(WyrmError::from)
 }
 
-/// Fever API: `total_items`
-/// How many posts the user has outside Radar feeds.
+/// total_items: how many posts the user has outside Radar feeds.
 pub async fn total_items(pool: &DatabasePool, user_id: UserId) -> WyrmResult<i64> {
     let mut conn = pool.get().await?;
     Post::owned(user_id)
@@ -83,8 +81,83 @@ pub async fn total_items(pool: &DatabasePool, user_id: UserId) -> WyrmResult<i64
         .map_err(WyrmError::from)
 }
 
-/// Fever API: `last_refreshed_on_time`
-/// The newest successful fetch across the user's feeds, or None if none was fetched yet.
+/// mark=item as=read|unread. Radar posts are skipped, they don't track read state.
+pub async fn set_item_read(
+    pool: &DatabasePool,
+    user_id: UserId,
+    post_id: PostId,
+    is_read: bool,
+) -> WyrmResult<()> {
+    let mut conn = pool.get().await?;
+    diesel::update(Post::owned(user_id))
+        .filter(posts::id.eq(post_id))
+        .filter(posts::feed_id.eq_any(non_radar_feed_ids()))
+        .set(posts::is_read.eq(is_read))
+        .execute(&mut conn)
+        .await?;
+    Ok(())
+}
+
+/// mark=item as=saved|unsaved
+pub async fn set_item_saved(
+    pool: &DatabasePool,
+    user_id: UserId,
+    post_id: PostId,
+    saved: bool,
+) -> WyrmResult<()> {
+    let mut conn = pool.get().await?;
+    diesel::update(Post::owned(user_id))
+        .filter(posts::id.eq(post_id))
+        .set(posts::bookmarked.eq(saved))
+        .execute(&mut conn)
+        .await?;
+    Ok(())
+}
+
+/// mark=feed as=read: the feed's unread posts added before `before`.
+pub async fn mark_feed_read(
+    pool: &DatabasePool,
+    user_id: UserId,
+    feed_id: FeedId,
+    before: DateTime<Utc>,
+) -> WyrmResult<()> {
+    let mut conn = pool.get().await?;
+    diesel::update(Post::owned(user_id))
+        .filter(posts::feed_id.eq(feed_id))
+        .filter(posts::feed_id.eq_any(non_radar_feed_ids()))
+        .filter(posts::is_read.eq(false))
+        .filter(posts::created_at.lt(before))
+        .set(posts::is_read.eq(true))
+        .execute(&mut conn)
+        .await?;
+    Ok(())
+}
+
+/// mark=group as=read: unread posts added before `before` in a folder's non-Radar feeds,
+/// or in all of them for group 0.
+pub async fn mark_group_read(
+    pool: &DatabasePool,
+    user_id: UserId,
+    folder_id: Option<FolderId>,
+    before: DateTime<Utc>,
+) -> WyrmResult<()> {
+    let mut conn = pool.get().await?;
+    let mut feed_ids = non_radar_feed_ids().into_boxed();
+    if let Some(folder_id) = folder_id {
+        feed_ids = feed_ids.filter(feeds::folder_id.eq(folder_id));
+    }
+    diesel::update(Post::owned(user_id))
+        .filter(posts::feed_id.eq_any(feed_ids))
+        .filter(posts::is_read.eq(false))
+        .filter(posts::created_at.lt(before))
+        .set(posts::is_read.eq(true))
+        .execute(&mut conn)
+        .await?;
+    Ok(())
+}
+
+/// last_refreshed_on_time: the newest successful fetch across the user's feeds, or None if
+/// none was fetched yet.
 pub async fn last_refreshed_on_time(
     pool: &DatabasePool,
     user_id: UserId,
@@ -101,9 +174,8 @@ pub async fn last_refreshed_on_time(
     Ok(newest.flatten())
 }
 
-/// Fever API: `feeds` and `feeds_groups`
-/// The user's feeds minus Radar feeds. Fever clients have no Radar section,
-/// so those feeds would mix in with the regular ones as noise.
+/// feeds and feeds_groups: the user's feeds minus Radar feeds. Fever clients have no Radar
+/// section, so those feeds would mix in with the regular ones as noise.
 pub async fn feeds(pool: &DatabasePool, user_id: UserId) -> WyrmResult<Vec<Feed>> {
     let mut conn = pool.get().await?;
     Feed::owned(user_id)
@@ -114,8 +186,8 @@ pub async fn feeds(pool: &DatabasePool, user_id: UserId) -> WyrmResult<Vec<Feed>
         .map_err(WyrmError::from)
 }
 
-/// Fever API: `unread_item_ids`
-/// IDs of the user's unread posts, excluding Radar feeds (they don't track read state).
+/// unread_item_ids: IDs of the user's unread posts, excluding Radar feeds (they don't track
+/// read state).
 pub async fn unread_item_ids(pool: &DatabasePool, user_id: UserId) -> WyrmResult<Vec<PostId>> {
     let mut conn = pool.get().await?;
     Post::owned(user_id)
@@ -127,8 +199,7 @@ pub async fn unread_item_ids(pool: &DatabasePool, user_id: UserId) -> WyrmResult
         .map_err(WyrmError::from)
 }
 
-/// Fever API: `saved_item_ids`
-/// IDs of the user's Read Later posts, from all display modes.
+/// saved_item_ids: IDs of the user's Read Later posts, from all display modes.
 pub async fn saved_item_ids(pool: &DatabasePool, user_id: UserId) -> WyrmResult<Vec<PostId>> {
     let mut conn = pool.get().await?;
     Post::owned(user_id)

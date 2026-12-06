@@ -7,7 +7,8 @@ use crate::objects::{
 use actix_web::web::Json;
 use serde::Serialize;
 
-/// The fields every Fever response starts with.
+/// The JSON body of every Fever response. `api_version` and `auth` are always set, the
+/// other fields only after sign-in and for the keys the client asked for.
 #[derive(Serialize, Default)]
 pub struct FeverResponse {
     pub api_version: i32,

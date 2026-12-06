@@ -9,6 +9,7 @@ rust-version.workspace = true
 
 [dependencies]
 serde = { workspace = true }
+chrono = { workspace = true }
 actix-web = { workspace = true }
 database = { path = "../../database", default-features = false }
 api_utils = { path = "../utils", default-features = false }

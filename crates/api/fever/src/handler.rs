@@ -1,23 +1,32 @@
 use crate::{
     auth,
-    handlers::{feeds, feeds_groups, groups, items, saved_item_ids, unread_item_ids},
+    handlers::{
+        feeds,
+        feeds_groups,
+        groups,
+        items,
+        mark::{self, FeverMark, FeverMarkAs},
+        saved_item_ids,
+        unread_item_ids,
+    },
     response::{self, FeverResponse},
 };
 use actix_web::web::{Data, Form, Json, Query};
 use api_utils::context::WyrmContext;
 use database::views::fever;
 use serde::Deserialize;
-use wyrm_utils::result::WyrmResult;
+use wyrm_utils::{error::AuthError, result::WyrmResult};
 
 #[derive(Deserialize)]
 pub struct FeverQuery {
-    groups: Option<String>,
-    feeds: Option<String>,
-    favicons: Option<String>,
-    items: Option<String>,
-    unread_item_ids: Option<String>,
-    saved_item_ids: Option<String>,
-    // carry values, and come with `items`
+    // Don't carry values. Equivalent to endpoints
+    pub(crate) groups: Option<String>,
+    pub(crate) feeds: Option<String>,
+    pub(crate) favicons: Option<String>,
+    pub(crate) items: Option<String>,
+    pub(crate) unread_item_ids: Option<String>,
+    pub(crate) saved_item_ids: Option<String>,
+    // Carry values, and come with `items`
     pub(crate) since_id: Option<i32>,
     pub(crate) max_id: Option<i32>,
     pub(crate) with_ids: Option<String>,
@@ -26,6 +35,11 @@ pub struct FeverQuery {
 #[derive(Deserialize)]
 pub struct FeverForm {
     api_key: Option<String>,
+    pub(crate) mark: Option<FeverMark>,
+    #[serde(rename = "as")]
+    pub(crate) mark_as: Option<FeverMarkAs>,
+    pub(crate) id: Option<i32>,
+    pub(crate) before: Option<i64>,
 }
 
 pub async fn handle(
@@ -33,6 +47,10 @@ pub async fn handle(
     form: Option<Form<FeverForm>>,
     ctx: Data<WyrmContext>,
 ) -> WyrmResult<Json<FeverResponse>> {
+    if !ctx.local_instance.read()?.fever_enabled {
+        return Err(AuthError::AuthMethodDisabled("fever".into()).into());
+    }
+
     let Some(api_key) = form.as_ref().and_then(|form| form.api_key.as_deref()) else {
         return Ok(response::unauthenticated());
     };
@@ -40,6 +58,11 @@ pub async fn handle(
     let Some(local_user) = auth::authenticate(&ctx, api_key).await? else {
         return Ok(response::unauthenticated());
     };
+
+    // Writes before the reads, so they already reflect the change.
+    if let Some(form) = &form {
+        mark::handle(&ctx, local_user.id, form).await?;
+    }
 
     let last_fetched_at = fever::last_refreshed_on_time(&ctx.db_pool, local_user.id).await?;
 
