@@ -1,4 +1,9 @@
-use crate::objects::{feed::FeverFeed, feeds_group::FeverFeedsGroup, group::FeverGroup};
+use crate::objects::{
+    feed::FeverFeed,
+    feeds_group::FeverFeedsGroup,
+    group::FeverGroup,
+    item::FeverItem,
+};
 use actix_web::web::Json;
 use serde::Serialize;
 
@@ -19,6 +24,10 @@ pub struct FeverResponse {
     pub unread_item_ids: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saved_item_ids: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub items: Option<Vec<FeverItem>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total_items: Option<i64>,
 }
 
 pub(crate) fn unauthenticated() -> Json<FeverResponse> {

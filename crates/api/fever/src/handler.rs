@@ -1,6 +1,6 @@
 use crate::{
     auth,
-    handlers::{feeds, feeds_groups, groups, saved_item_ids, unread_item_ids},
+    handlers::{feeds, feeds_groups, groups, items, saved_item_ids, unread_item_ids},
     response::{self, FeverResponse},
 };
 use actix_web::web::{Data, Form, Json, Query};
@@ -18,9 +18,9 @@ pub struct FeverQuery {
     unread_item_ids: Option<String>,
     saved_item_ids: Option<String>,
     // carry values, and come with `items`
-    since_id: Option<i64>,
-    max_id: Option<i64>,
-    with_ids: Option<String>,
+    pub(crate) since_id: Option<i32>,
+    pub(crate) max_id: Option<i32>,
+    pub(crate) with_ids: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -68,6 +68,10 @@ pub async fn handle(
 
     if query.saved_item_ids.is_some() {
         saved_item_ids::handle(&ctx, local_user.id, &mut response).await?;
+    }
+
+    if query.items.is_some() {
+        items::handle(&ctx, local_user.id, &query, &mut response).await?;
     }
 
     Ok(Json(response))

@@ -14,6 +14,75 @@ use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
 use wyrm_utils::{error::WyrmError, result::WyrmResult};
 
+/// Fever returns at most this many items per `items` request.
+const ITEMS_PAGE_SIZE: i64 = 50;
+
+/// Which page of posts [`items`] returns.
+pub enum FeverItemsFilter {
+    /// Posts after this ID, oldest first. 0 starts at the oldest post.
+    SinceId(PostId),
+    /// Posts before this ID, newest first. `None` starts at the newest post.
+    MaxId(Option<PostId>),
+    /// These posts, Radar included, so bookmarked Radar posts can be fetched.
+    WithIds(Vec<PostId>),
+}
+
+/// IDs of all feeds that aren't in Radar mode.
+#[diesel::dsl::auto_type(no_type_alias)]
+fn non_radar_feed_ids() -> _ {
+    let radar: DisplayMode = DisplayMode::Radar;
+    feeds::table
+        .filter(feeds::display_mode.ne(radar))
+        .select(feeds::id)
+}
+
+/// Fever API: `items`
+/// One page of the user's posts, Radar feeds excluded except through `WithIds`.
+pub async fn items(
+    pool: &DatabasePool,
+    user_id: UserId,
+    filter: FeverItemsFilter,
+) -> WyrmResult<Vec<Post>> {
+    let mut conn = pool.get().await?;
+    let query = Post::owned(user_id)
+        .select(Post::as_select())
+        .limit(ITEMS_PAGE_SIZE)
+        .into_boxed();
+
+    let query = match filter {
+        FeverItemsFilter::SinceId(since_id) => query
+            .filter(posts::feed_id.eq_any(non_radar_feed_ids()))
+            .filter(posts::id.gt(since_id))
+            .order(posts::id.asc()),
+        FeverItemsFilter::MaxId(max_id) => {
+            let query = query
+                .filter(posts::feed_id.eq_any(non_radar_feed_ids()))
+                .order(posts::id.desc());
+            match max_id {
+                Some(max_id) => query.filter(posts::id.lt(max_id)),
+                None => query,
+            }
+        }
+        FeverItemsFilter::WithIds(ids) => {
+            query.filter(posts::id.eq_any(ids)).order(posts::id.asc())
+        }
+    };
+
+    query.load(&mut conn).await.map_err(WyrmError::from)
+}
+
+/// Fever API: `total_items`
+/// How many posts the user has outside Radar feeds.
+pub async fn total_items(pool: &DatabasePool, user_id: UserId) -> WyrmResult<i64> {
+    let mut conn = pool.get().await?;
+    Post::owned(user_id)
+        .filter(posts::feed_id.eq_any(non_radar_feed_ids()))
+        .count()
+        .get_result(&mut conn)
+        .await
+        .map_err(WyrmError::from)
+}
+
 /// Fever API: `last_refreshed_on_time`
 /// The newest successful fetch across the user's feeds, or None if none was fetched yet.
 pub async fn last_refreshed_on_time(
@@ -51,13 +120,7 @@ pub async fn unread_item_ids(pool: &DatabasePool, user_id: UserId) -> WyrmResult
     let mut conn = pool.get().await?;
     Post::owned(user_id)
         .filter(posts::is_read.eq(false))
-        .filter(
-            posts::feed_id.eq_any(
-                feeds::table
-                    .filter(feeds::display_mode.ne(DisplayMode::Radar))
-                    .select(feeds::id),
-            ),
-        )
+        .filter(posts::feed_id.eq_any(non_radar_feed_ids()))
         .select(posts::id)
         .load(&mut conn)
         .await
