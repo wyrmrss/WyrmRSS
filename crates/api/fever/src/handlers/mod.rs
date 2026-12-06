@@ -1,3 +1,4 @@
+pub mod favicons;
 pub mod feeds;
 pub mod feeds_groups;
 pub mod groups;

@@ -4,10 +4,11 @@ use crate::{
     DatabasePool,
     models::{
         feed::{DisplayMode, Feed},
+        feed_icon::FeedIcon,
         post::Post,
     },
     newtypes::{FeedId, FolderId, PostId, UserId},
-    schema::{feeds, posts},
+    schema::{feed_icons, feeds, posts},
 };
 use chrono::{DateTime, Utc};
 use diesel::prelude::*;
@@ -181,6 +182,18 @@ pub async fn feeds(pool: &DatabasePool, user_id: UserId) -> WyrmResult<Vec<Feed>
     Feed::owned(user_id)
         .filter(feeds::display_mode.ne(DisplayMode::Radar))
         .select(Feed::as_select())
+        .load(&mut conn)
+        .await
+        .map_err(WyrmError::from)
+}
+
+/// favicons: icons of the user's non-Radar feeds, skipping feeds where none was found.
+pub async fn favicons(pool: &DatabasePool, user_id: UserId) -> WyrmResult<Vec<FeedIcon>> {
+    let mut conn = pool.get().await?;
+    FeedIcon::owned(user_id)
+        .filter(feed_icons::feed_id.eq_any(non_radar_feed_ids()))
+        .filter(feed_icons::data.is_not_null())
+        .select(FeedIcon::as_select())
         .load(&mut conn)
         .await
         .map_err(WyrmError::from)

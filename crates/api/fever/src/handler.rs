@@ -1,6 +1,7 @@
 use crate::{
     auth,
     handlers::{
+        favicons,
         feeds,
         feeds_groups,
         groups,
@@ -83,6 +84,10 @@ pub async fn handle(
 
     if query.feeds.is_some() {
         feeds::handle(&ctx, local_user.id, &mut response).await?;
+    }
+
+    if query.favicons.is_some() {
+        favicons::handle(&ctx, local_user.id, &mut response).await?;
     }
 
     if query.unread_item_ids.is_some() {

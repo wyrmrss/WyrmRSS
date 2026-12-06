@@ -1,4 +1,5 @@
 use crate::objects::{
+    favicon::FeverFavicon,
     feed::FeverFeed,
     feeds_group::FeverFeedsGroup,
     group::FeverGroup,
@@ -21,6 +22,8 @@ pub struct FeverResponse {
     pub feeds_groups: Option<Vec<FeverFeedsGroup>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub feeds: Option<Vec<FeverFeed>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub favicons: Option<Vec<FeverFavicon>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unread_item_ids: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
