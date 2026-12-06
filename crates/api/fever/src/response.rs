@@ -28,6 +28,9 @@ pub struct FeverResponse {
     pub unread_item_ids: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub saved_item_ids: Option<String>,
+    /// Always empty, Wyrm has no hot links.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub links: Option<Vec<()>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub items: Option<Vec<FeverItem>>,
     #[serde(skip_serializing_if = "Option::is_none")]

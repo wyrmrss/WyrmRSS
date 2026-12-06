@@ -25,6 +25,7 @@ pub struct FeverQuery {
     pub(crate) feeds: Option<String>,
     pub(crate) favicons: Option<String>,
     pub(crate) items: Option<String>,
+    pub(crate) links: Option<String>,
     pub(crate) unread_item_ids: Option<String>,
     pub(crate) saved_item_ids: Option<String>,
     // Carry values, and come with `items`
@@ -100,6 +101,10 @@ pub async fn handle(
 
     if query.items.is_some() {
         items::handle(&ctx, local_user.id, &query, &mut response).await?;
+    }
+
+    if query.links.is_some() {
+        response.links = Some(Vec::new());
     }
 
     Ok(Json(response))
