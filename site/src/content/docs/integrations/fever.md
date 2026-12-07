@@ -9,7 +9,7 @@ it instead of the web interface. Wyrm follows the spec as described in
 which keeps a copy since the original site went offline. Thanks to its authors
 for preserving it.
 
-The desktop app doesn't include the Fever API in its build.
+The Fever API isn't available in the desktop app.
 
 ## Setup
 
