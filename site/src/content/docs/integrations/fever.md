@@ -11,6 +11,9 @@ for preserving it.
 
 The Fever API isn't available in the desktop app.
 
+Apps don't all read the spec the same way. If one doesn't work with Wyrm,
+please [open an issue](https://github.com/wyrmrss/WyrmRSS/issues).
+
 ## Setup
 
 Admins turn on **Fever** in the **Integrations** section of **Settings**. Then
