@@ -14,7 +14,7 @@ username: string,
  */
 has_password: boolean, 
 /**
- * Whether the user has a fever password set.
+ * Whether the user has a Fever password set.
  */
 has_fever_password: boolean, 
 /**

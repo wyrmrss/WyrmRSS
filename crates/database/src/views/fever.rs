@@ -222,3 +222,172 @@ pub async fn saved_item_ids(pool: &DatabasePool, user_id: UserId) -> WyrmResult<
         .await
         .map_err(WyrmError::from)
 }
+
+#[cfg(all(test, feature = "postgres"))]
+mod tests {
+    use super::*;
+    use crate::{models::feed_icon::FeedIconInsertForm, setup_test_db};
+
+    /// Test feeds belong to the seeded admin. The database is shared with other tests,
+    /// so assertions only look at rows the test created.
+    const ADMIN_ID: UserId = UserId(1);
+
+    async fn radar_feed(pool: &DatabasePool) -> Feed {
+        let feed = test_feed!(pool);
+        let mut conn = pool.get().await.expect("should get conn");
+        diesel::update(feeds::table.find(feed.id))
+            .set(feeds::display_mode.eq(DisplayMode::Radar))
+            .returning(Feed::as_returning())
+            .get_result(&mut conn)
+            .await
+            .expect("should switch feed to Radar")
+    }
+
+    async fn reload(pool: &DatabasePool, post_id: PostId) -> Post {
+        Post::get(pool, ADMIN_ID, post_id)
+            .await
+            .expect("should get post")
+    }
+
+    async fn store_icon(pool: &DatabasePool, feed_id: FeedId, data: Option<Vec<u8>>) {
+        let content_type = data.as_ref().map(|_| "image/png".to_string());
+        FeedIcon::create(
+            pool,
+            FeedIconInsertForm {
+                feed_id,
+                data,
+                content_type,
+            },
+        )
+        .await
+        .expect("should store icon");
+    }
+
+    #[tokio::test]
+    async fn radar_posts_are_hidden_unless_saved_or_asked_for() {
+        let pool = setup_test_db().await;
+        let river = test_feed!(&pool);
+        let radar = radar_feed(&pool).await;
+        let river_post = test_post!(&pool, river.id);
+        let radar_post = test_post!(&pool, radar.id);
+        set_item_saved(&pool, ADMIN_ID, radar_post.id, true)
+            .await
+            .expect("should save post");
+
+        let feed_ids: Vec<FeedId> = feeds(&pool, ADMIN_ID)
+            .await
+            .expect("should list feeds")
+            .into_iter()
+            .map(|feed| feed.id)
+            .collect();
+        assert!(feed_ids.contains(&river.id));
+        assert!(!feed_ids.contains(&radar.id));
+
+        let unread = unread_item_ids(&pool, ADMIN_ID)
+            .await
+            .expect("should list unread ids");
+        assert!(unread.contains(&river_post.id));
+        assert!(!unread.contains(&radar_post.id));
+
+        let since = FeverItemsFilter::SinceId(PostId(river_post.id.0 - 1));
+        let page: Vec<PostId> = items(&pool, ADMIN_ID, since)
+            .await
+            .expect("should list items")
+            .into_iter()
+            .map(|post| post.id)
+            .collect();
+        assert!(page.contains(&river_post.id));
+        assert!(!page.contains(&radar_post.id));
+
+        let requested = items(
+            &pool,
+            ADMIN_ID,
+            FeverItemsFilter::WithIds(vec![radar_post.id]),
+        )
+        .await
+        .expect("should list items");
+        assert_eq!(requested.len(), 1);
+        assert_eq!(requested[0].id, radar_post.id);
+
+        let saved = saved_item_ids(&pool, ADMIN_ID)
+            .await
+            .expect("should list saved ids");
+        assert!(saved.contains(&radar_post.id));
+
+        Feed::delete(&pool, ADMIN_ID, river.id)
+            .await
+            .expect("should delete feed");
+        Feed::delete(&pool, ADMIN_ID, radar.id)
+            .await
+            .expect("should delete feed");
+    }
+
+    #[tokio::test]
+    async fn set_item_read_skips_radar_posts() {
+        let pool = setup_test_db().await;
+        let river = test_feed!(&pool);
+        let radar = radar_feed(&pool).await;
+        let river_post = test_post!(&pool, river.id);
+        let radar_post = test_post!(&pool, radar.id);
+
+        for post_id in [river_post.id, radar_post.id] {
+            set_item_read(&pool, ADMIN_ID, post_id, true)
+                .await
+                .expect("should mark post read");
+        }
+        assert!(reload(&pool, river_post.id).await.is_read);
+        assert!(!reload(&pool, radar_post.id).await.is_read);
+
+        Feed::delete(&pool, ADMIN_ID, river.id)
+            .await
+            .expect("should delete feed");
+        Feed::delete(&pool, ADMIN_ID, radar.id)
+            .await
+            .expect("should delete feed");
+    }
+
+    #[tokio::test]
+    async fn mark_feed_read_only_marks_posts_added_before() {
+        let pool = setup_test_db().await;
+        let feed = test_feed!(&pool);
+        let older = test_post!(&pool, feed.id);
+        let newer = test_post!(&pool, feed.id);
+
+        mark_feed_read(&pool, ADMIN_ID, feed.id, newer.created_at)
+            .await
+            .expect("should mark feed read");
+        assert!(reload(&pool, older.id).await.is_read);
+        assert!(!reload(&pool, newer.id).await.is_read);
+
+        Feed::delete(&pool, ADMIN_ID, feed.id)
+            .await
+            .expect("should delete feed");
+    }
+
+    #[tokio::test]
+    async fn favicons_skip_radar_feeds_and_missing_icons() {
+        let pool = setup_test_db().await;
+        let with_icon = test_feed!(&pool);
+        let without_icon = test_feed!(&pool);
+        let radar = radar_feed(&pool).await;
+        store_icon(&pool, with_icon.id, Some(vec![1])).await;
+        store_icon(&pool, without_icon.id, None).await;
+        store_icon(&pool, radar.id, Some(vec![1])).await;
+
+        let icon_feed_ids: Vec<FeedId> = favicons(&pool, ADMIN_ID)
+            .await
+            .expect("should list favicons")
+            .into_iter()
+            .map(|icon| icon.feed_id)
+            .collect();
+        assert!(icon_feed_ids.contains(&with_icon.id));
+        assert!(!icon_feed_ids.contains(&without_icon.id));
+        assert!(!icon_feed_ids.contains(&radar.id));
+
+        for feed_id in [with_icon.id, without_icon.id, radar.id] {
+            Feed::delete(&pool, ADMIN_ID, feed_id)
+                .await
+                .expect("should delete feed");
+        }
+    }
+}
