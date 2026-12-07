@@ -972,9 +972,8 @@ body.reader-resizing {
 }
 
 /* Stretch like the plain inputs in a field row. */
-.settings-field .secret-input {
+.settings-field .password-input {
   flex: 1;
-  display: flex;
 }
 
 /* The text-input rule above stretches inputs; reset for checkboxes. */
@@ -1381,32 +1380,6 @@ body.reader-resizing {
     font-size: 11px;
     padding: 0 2px;
     display: inline;
-  }
-}
-
-.secret-input {
-  position: relative;
-
-  /* Leave room for the toggle so text never runs under it. */
-  & input {
-    padding-right: 28px;
-  }
-}
-
-.secret-input-toggle {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  transform: translateY(-50%);
-  display: flex;
-  padding: 2px;
-  background: none;
-  border: none;
-  color: var(--text);
-  cursor: pointer;
-
-  &:hover {
-    color: var(--text-h);
   }
 }
 
@@ -2061,6 +2034,41 @@ body.reader-resizing {
   }
 }
 
+/* After .api-key-form, so its input padding doesn't override the toggle's room. */
+.password-input {
+  position: relative;
+  display: flex;
+
+  /* Leave room for the toggle so text never runs under it. */
+  & input {
+    flex: 1;
+    min-width: 0;
+    padding-right: 44px;
+  }
+}
+
+/* Full height and 40px wide, so it's easy to hit on touch screens. */
+.password-input-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 40px;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-h);
+  }
+}
+
 .link-button {
   align-self: center;
   margin-top: 8px;
@@ -2120,19 +2128,6 @@ body.reader-resizing {
   }
 }
 
-.setup-password {
-  display: flex;
-  gap: 6px;
-
-  input {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .btn {
-    flex: 0 0 auto;
-  }
-}
 
 /* ── Radar ──────────────────────────────────────────────────── */
 

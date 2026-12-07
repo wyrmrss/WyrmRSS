@@ -3,7 +3,7 @@ import { TbCheck, TbCopy } from "react-icons/tb";
 import type { AccountResponse } from "../../types/AccountResponse";
 import { AUTH } from "../../utils/constants";
 import { ToggleOption } from "../common/ToggleOption";
-import { SecretInput } from "../credentials/SecretInput";
+import { PasswordInput } from "../common/PasswordInput";
 
 interface Props {
   enabled: boolean;
@@ -65,7 +65,7 @@ export function Fever({ enabled, onEnabledChange, password, onPasswordChange, ac
             </div>
             <div className="settings-field">
               <label htmlFor="fever-password">Password</label>
-              <SecretInput
+              <PasswordInput
                 id="fever-password"
                 minLength={AUTH.minPasswordLength}
                 value={password}
