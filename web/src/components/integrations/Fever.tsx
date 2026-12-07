@@ -46,38 +46,36 @@ export function Fever({ enabled, onEnabledChange, password, onPasswordChange, ac
       <p className="settings-hint">Lets apps that support the Fever API sync with Wyrm.</p>
       {enabled && (
         <>
-          <div className="settings-field-group">
-            <div className="settings-field">
-              <label>Server address</label>
-              <button
-                type="button"
-                className="settings-field-value settings-copy-value"
-                onClick={copyServerAddress}
-                title="Copy"
-              >
-                {serverAddress}
-                {copied ? <TbCheck /> : <TbCopy />}
-              </button>
-            </div>
-            <div className="settings-field">
-              <label>Username</label>
-              <span className="settings-field-value">{account.username}</span>
-            </div>
-            <div className="settings-field">
-              <label htmlFor="fever-password">Password</label>
-              <PasswordInput
-                id="fever-password"
-                minLength={AUTH.minPasswordLength}
-                value={password}
-                onChange={(e) => onPasswordChange(e.target.value)}
-                autoComplete="new-password"
-                placeholder={
-                  account.has_fever_password
-                    ? "••••••••"
-                    : `Not set, at least ${AUTH.minPasswordLength} characters`
-                }
-              />
-            </div>
+          <div className="settings-field">
+            <label>Server address</label>
+            <button
+              type="button"
+              className="settings-field-value settings-copy-value"
+              onClick={copyServerAddress}
+              title="Copy"
+            >
+              {serverAddress}
+              {copied ? <TbCheck /> : <TbCopy />}
+            </button>
+          </div>
+          <div className="settings-field">
+            <label>Username</label>
+            <span className="settings-field-value">{account.username}</span>
+          </div>
+          <div className="settings-field">
+            <label htmlFor="fever-password">Password</label>
+            <PasswordInput
+              id="fever-password"
+              minLength={AUTH.minPasswordLength}
+              value={password}
+              onChange={(e) => onPasswordChange(e.target.value)}
+              autoComplete="new-password"
+              placeholder={
+                account.has_fever_password
+                  ? "••••••••"
+                  : `Not set, at least ${AUTH.minPasswordLength} characters`
+              }
+            />
           </div>
           <p className="settings-hint">The Fever password is separate from your account password.</p>
         </>

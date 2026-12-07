@@ -934,13 +934,6 @@ body.reader-resizing {
   }
 }
 
-/* Field rows that belong together, closer than the section's gap. */
-.settings-field-group {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
 /* A read-only value in a field row. */
 .settings-field-value {
   flex: 1;
@@ -957,7 +950,10 @@ body.reader-resizing {
   padding: 0;
   background: none;
   border: none;
+  /* Buttons take weight and line height from the OS theme, bold on GTK. */
   font-family: var(--sans);
+  font-weight: inherit;
+  line-height: inherit;
   text-align: left;
   cursor: pointer;
 
@@ -1380,6 +1376,40 @@ body.reader-resizing {
     font-size: 11px;
     padding: 0 2px;
     display: inline;
+  }
+}
+
+.password-input {
+  position: relative;
+  display: flex;
+
+  /* Leave room for the toggle. [type] for specificity, so form input rules can't override the padding. */
+  & input[type] {
+    flex: 1;
+    min-width: 0;
+    padding-right: 44px;
+  }
+}
+
+/* Full height and 40px wide, so it's easy to hit on touch screens. */
+.password-input-toggle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 40px;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--text-h);
   }
 }
 
@@ -2031,41 +2061,6 @@ body.reader-resizing {
       outline: 2px solid var(--accent-border);
       border-color: transparent;
     }
-  }
-}
-
-/* After .api-key-form, so its input padding doesn't override the toggle's room. */
-.password-input {
-  position: relative;
-  display: flex;
-
-  /* Leave room for the toggle so text never runs under it. */
-  & input {
-    flex: 1;
-    min-width: 0;
-    padding-right: 44px;
-  }
-}
-
-/* Full height and 40px wide, so it's easy to hit on touch screens. */
-.password-input-toggle {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 40px;
-  font-size: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  background: none;
-  border: none;
-  color: var(--text);
-  cursor: pointer;
-
-  &:hover {
-    color: var(--text-h);
   }
 }
 
