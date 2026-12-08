@@ -2,12 +2,14 @@ import { useEffect, useRef } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import YouTube from "react-youtube";
 import { TbArchive, TbArchiveOff, TbArrowUpRight, TbBookmark, TbBookmarkFilled } from "react-icons/tb";
+import { HiMail, HiMailOpen } from "react-icons/hi";
 import { usePost } from "../../hooks/usePosts";
 import { useArchivePost, useUnarchivePost, useSetPostRead, useSetPostBookmarked } from "../../hooks/usePostMutations";
 import { useSettings } from "../../hooks/useSettings";
 import { useShortcutHandler } from "../../hooks/useShortcuts";
+import { useWideImages } from "../../hooks/useWideImages";
 import { ENDPOINTS } from "../../utils/api";
-import { extractYouTubeId, formatDate } from "../../utils/utils";
+import { extractYouTubeId, formatDateTime } from "../../utils/utils";
 import { extractHlsVideo } from "../../utils/hls";
 import { marksReadOnOpen } from "../../utils/readMode";
 import { ReaderPane } from "../layout/ReaderPane";
@@ -85,16 +87,37 @@ export function PostReader({ postId, onClose, width }: Props) {
   useShortcutHandler("toggle_archive", toggleArchived);
   useShortcutHandler("open_original", () => originalLinkRef.current?.click());
 
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useWideImages(bodyRef, post?.id);
+
   if (!postId) return null;
 
   const rawBody = post?.content ?? post?.description;
-  const date = formatDate(post?.published_at ?? null);
+  const date = formatDateTime(post?.published_at ?? null);
   const youtubeId = extractYouTubeId(post?.url ?? null);
   const video = youtubeId || !rawBody ? null : extractHlsVideo(rawBody);
   const body = video?.html ?? rawBody;
 
   const actions = post && (
     <>
+      {readMode !== "disabled" && (
+        <button
+          className={`pane-reader-read${post.is_read ? "" : " unread"}`}
+          onClick={toggleRead}
+          aria-label={post.is_read ? "Mark as unread" : "Mark as read"}
+          title={post.is_read ? "Mark as unread" : "Mark as read"}
+        >
+          {post.is_read ? <HiMailOpen /> : <HiMail />}
+        </button>
+      )}
+      <button
+        className={`pane-reader-archive${post.is_archived ? " archived" : ""}`}
+        onClick={toggleArchived}
+        aria-label={post.is_archived ? "Unarchive" : "Archive"}
+        title={post.is_archived ? "Unarchive" : "Archive"}
+      >
+        {post.is_archived ? <TbArchiveOff /> : <TbArchive />}
+      </button>
       <button
         className={`pane-reader-bookmark${post.bookmarked ? " bookmarked" : ""}`}
         onClick={toggleBookmarked}
@@ -104,14 +127,6 @@ export function PostReader({ postId, onClose, width }: Props) {
         {post.bookmarked ? <TbBookmarkFilled /> : <TbBookmark />}
       </button>
       {rawBody && <PostSource html={rawBody} />}
-      <button
-        className={`pane-reader-archive${post.is_archived ? " archived" : ""}`}
-        onClick={toggleArchived}
-        aria-label={post.is_archived ? "Unarchive" : "Archive"}
-        title={post.is_archived ? "Unarchive" : "Archive"}
-      >
-        {post.is_archived ? <TbArchiveOff /> : <TbArchive />}
-      </button>
     </>
   );
 
@@ -140,14 +155,14 @@ export function PostReader({ postId, onClose, width }: Props) {
             )}
           </h1>
           <div className="post-reader-meta">
-            {post.authors && <span className="post-reader-authors">{post.authors}</span>}
-            {folder && <span>{folder.name}</span>}
             {feed && (
-              <Link to={`/feeds/${feed.id}`}>
-                <span>{feed.title}</span>
-              </Link>
+              <div className="post-reader-source">
+                <Link to={`/feeds/${feed.id}`}>{feed.title}</Link>
+                {folder && <span>{folder.name}</span>}
+              </div>
             )}
-            {date && <span>{date}</span>}
+            {post.authors && <div className="post-reader-detail">{post.authors}</div>}
+            {date && <div className="post-reader-detail">{date}</div>}
           </div>
           {youtubeId && (
             <div className="post-reader-youtube">
@@ -174,7 +189,7 @@ export function PostReader({ postId, onClose, width }: Props) {
           )}
           {video && <HlsVideo src={video.src} poster={video.poster} />}
           {body && !youtubeId && (
-            <SanitizedHtml className="post-reader-body" html={body} />
+            <SanitizedHtml ref={bodyRef} className="post-reader-body" html={body} />
           )}
           {body && youtubeId && (
             <p className="post-reader-body" style={{ whiteSpace: "pre-wrap" }}>{body}</p>

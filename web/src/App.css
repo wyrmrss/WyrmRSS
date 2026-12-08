@@ -665,9 +665,9 @@ body.reader-resizing {
   align-self: flex-start;
 }
 
-/* Pause row: label left, toggle icon right. The real checkbox is visually
+/* ToggleOption: label left, toggle icon right. The real checkbox is visually
    hidden but keeps focus/keyboard behavior; the Tb toggle icon renders it. */
-.feed-paused-option {
+.toggle-option {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -697,7 +697,7 @@ body.reader-resizing {
   }
 }
 
-.feed-paused-option input[type="checkbox"] {
+.toggle-option input[type="checkbox"] {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -892,7 +892,6 @@ body.reader-resizing {
   margin: 0;
   line-height: 1.5;
 }
-
 .settings-status {
   font-size: 0.72rem;
   margin: 0;
@@ -933,6 +932,44 @@ body.reader-resizing {
       border-color: transparent;
     }
   }
+}
+
+/* A read-only value in a field row. */
+.settings-field-value {
+  flex: 1;
+  font-size: 0.72rem;
+  color: var(--text-h);
+  overflow-wrap: anywhere;
+}
+
+/* A read-only value that copies on click. */
+.settings-copy-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  border: none;
+  /* Buttons take weight and line height from the OS theme, bold on GTK. */
+  font-family: var(--sans);
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  svg {
+    flex-shrink: 0;
+    color: var(--text);
+  }
+
+  &:hover svg {
+    color: var(--text-h);
+  }
+}
+
+/* Stretch like the plain inputs in a field row. */
+.settings-field .password-input {
+  flex: 1;
 }
 
 /* The text-input rule above stretches inputs; reset for checkboxes. */
@@ -1342,22 +1379,30 @@ body.reader-resizing {
   }
 }
 
-.secret-input {
+.password-input {
   position: relative;
+  display: flex;
 
-  /* Leave room for the toggle so text never runs under it. */
-  & input {
-    padding-right: 28px;
+  /* Leave room for the toggle. [type] for specificity, so form input rules can't override the padding. */
+  & input[type] {
+    flex: 1;
+    min-width: 0;
+    padding-right: 44px;
   }
 }
 
-.secret-input-toggle {
+/* Full height and 40px wide, so it's easy to hit on touch screens. */
+.password-input-toggle {
   position: absolute;
-  top: 50%;
-  right: 4px;
-  transform: translateY(-50%);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 40px;
+  font-size: 18px;
   display: flex;
-  padding: 2px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   background: none;
   border: none;
   color: var(--text);
@@ -1583,13 +1628,20 @@ body.reader-resizing {
     }
   }
 
+  &:not(.read) .post-item-title {
+    font-weight: 500;
+  }
+
   &.read {
     color: var(--text);
+
+    .post-item-thumb {
+      opacity: 0.5;
+    }
   }
 
   &.active {
     background: var(--accent-bg);
-    color: var(--accent);
     border-left: 2px solid var(--accent);
     padding-left: 12px;
   }
@@ -1633,29 +1685,12 @@ body.reader-resizing {
   white-space: nowrap;
 }
 
-.post-item-read {
-  opacity: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: var(--text);
-  font-size: 0.67rem;
-  line-height: 1;
-  padding: 0 2px;
-  flex-shrink: 0;
-  transition: color 0.15s, opacity 0.15s;
-
-  &.unread {
-    opacity: 1;
-    color: var(--accent);
-  }
-
-  &:hover {
-    color: var(--accent);
-    opacity: 1;
-  }
+/* Title rows keep the buttons as direct items of the row. */
+.post-item-actions {
+  display: contents;
 }
 
+.post-item-read,
 .post-item-original,
 .post-item-bookmark,
 .post-item-archive {
@@ -1731,6 +1766,7 @@ body.reader-resizing {
 }
 
 .pane-reader-close {
+  margin-left: auto;
   background: none;
   border: none;
   cursor: pointer;
@@ -1747,6 +1783,7 @@ body.reader-resizing {
   }
 }
 
+.pane-reader-read,
 .pane-reader-bookmark,
 .pane-reader-source,
 .pane-reader-archive {
@@ -1766,6 +1803,12 @@ body.reader-resizing {
   }
 }
 
+.pane-reader-read {
+  &.unread {
+    color: var(--accent);
+  }
+}
+
 .pane-reader-bookmark {
   &.bookmarked {
     color: var(--accent);
@@ -1773,8 +1816,6 @@ body.reader-resizing {
 }
 
 .pane-reader-archive {
-  margin-right: auto;
-
   &.archived {
     color: var(--accent);
   }
@@ -1800,7 +1841,8 @@ body.reader-resizing {
   font-weight: 600;
   color: var(--text-h);
   line-height: 1.3;
-  margin: 0 0 12px;
+  /* Same as the meta's bottom margin, so the meta sits evenly between. */
+  margin: 0 0 24px;
 }
 
 /* nowrap keeps the arrow from wrapping onto a line of its own. Padding
@@ -1824,28 +1866,31 @@ body.reader-resizing {
   color: var(--text);
   margin-bottom: 24px;
   display: flex;
+  flex-direction: column;
+  line-height: 1.6;
+}
+
+/* FEED · Folder on the first line. */
+.post-reader-source {
+  display: flex;
   gap: 5px;
   flex-wrap: wrap;
+
+  a {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
 }
 
-/* Dot between items that rendered; none leading or doubled. */
-.post-reader-meta > * + *::before {
+/* Dot between feed and folder; none when there's no folder. */
+.post-reader-source > * + *::before {
   content: "·";
   margin-right: 5px;
-  /* Keeps the link's dot from taking its accent color and hover underline. */
-  display: inline-block;
-  color: var(--text);
 }
 
-/* Authors get their own top line so wrapping never starts a row with a dot. */
-.post-reader-authors {
-  flex-basis: 100%;
-  color: var(--text-h);
-  font-weight: 500;
-}
-
-.post-reader-authors + *::before {
-  content: none;
+/* Author and date lines. */
+.post-reader-detail {
+  font-style: italic;
 }
 
 .post-reader-meta a {
@@ -1853,9 +1898,7 @@ body.reader-resizing {
   text-decoration: none;
 }
 
-/* Faint resting underline; a solid one grows over it from the left on hover.
-   The feed link underlines its inner span so the "·" separator stays out. */
-.post-reader-meta a > span,
+/* Faint resting underline; a solid one grows over it from the left on hover. */
 .post-reader-body a {
   --link-line-faint: color-mix(in srgb, currentColor 25%, transparent);
   color: var(--accent);
@@ -1870,7 +1913,6 @@ body.reader-resizing {
   }
 }
 
-.post-reader-meta a:is(:hover, :focus-visible) > span,
 .post-reader-body a:is(:hover, :focus-visible) {
   background-size: 100% 1px, 100% 1px;
 }
@@ -1889,7 +1931,7 @@ body.reader-resizing {
   font-size: 0.83rem;
   line-height: 1.7;
   /* Brighter than --text for readability, still softer than headings. */
-  color: color-mix(in srgb, var(--text) 60%, var(--text-h));
+  color: color-mix(in srgb, var(--text) 35%, var(--text-h));
 
   /* Kept below .post-reader-title, since content often repeats it as an h1. */
   h1, h2, h3, h4 {
@@ -2078,19 +2120,6 @@ body.reader-resizing {
   }
 }
 
-.setup-password {
-  display: flex;
-  gap: 6px;
-
-  input {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .btn {
-    flex: 0 0 auto;
-  }
-}
 
 /* ── Radar ──────────────────────────────────────────────────── */
 
@@ -2628,13 +2657,28 @@ body.reader-resizing {
   font-size: 0.86rem;
 }
 
-/* Card density: two-line titles, a snippet, and a feed · time line. */
+/* Full-width rows with dividers, no card around each date group. */
+.posts-group {
+  padding: 16px 14px 0;
+}
+
+.post-card-item,
+.post-card-item--first,
+.post-card-item--last,
+.post-card-item--first.post-card-item--last {
+  margin: 0;
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+}
+
+/* Card density: two-line titles, a feed · time line, and a snippet. */
 .post-item--card {
-  --card-thumb-size: 64px;
-  padding: 12px;
+  --card-thumb-size: 72px;
+  padding: 12px 18px;
   gap: 9px;
 
-  /* At least as tall as the thumbnail: title aligns with its top, meta with its bottom. */
+  /* At least as tall as the thumbnail, with the title aligned to its top. */
   .post-item-main {
     flex: 1;
     min-width: 0;
@@ -2655,8 +2699,10 @@ body.reader-resizing {
 
   .post-item-snippet {
     font-size: 0.72rem;
-    color: var(--text);
-    opacity: 0.7;
+    color: light-dark(
+      color-mix(in srgb, var(--text) 85%, transparent),
+      color-mix(in srgb, var(--text) 70%, transparent)
+    );
     overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: var(--snippet-lines, 1);
@@ -2664,12 +2710,38 @@ body.reader-resizing {
   }
 
   .post-item-meta {
-    margin-top: auto;
     font-size: 0.67rem;
     color: var(--text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  /* Actions stack in a column along the right edge, centered on the card. */
+  .post-item-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    align-self: center;
+    width: 28px;
+    margin: -12px -6px -12px 0;
+  }
+
+  .post-item-actions button {
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .post-item-feed-name {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  &:not(.read) .post-item-feed-name {
+    color: var(--accent);
   }
 }
 
@@ -2727,39 +2799,8 @@ body.reader-resizing {
   }
 }
 
-/* Feed icon in the corner of a loaded image. */
-.post-item-thumb-badge {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  z-index: 1;
-  display: flex;
-  padding: 1px;
-  border-radius: 4px;
-  /* Fixed light backing in both themes */
-  background: rgba(255, 255, 255, 0.5);
-  backdrop-filter: blur(6px);
-
-  .post-item-icon {
-    width: 15px;
-    height: 15px;
-    opacity: 1;
-    filter: none;
-  }
-
-  .post-item-feed {
-    background: var(--accent-bg);
-  }
-}
-
 .layout--mobile .post-item-thumb {
   margin-right: 3px;
-
-  /* Keeps the badge in proportion to the smaller tile. */
-  .post-item-thumb-badge .post-item-icon {
-    width: 14px;
-    height: 14px;
-  }
 }
 
 /* Tighter card spacing on phones, where width is scarce. */
@@ -2767,34 +2808,10 @@ body.reader-resizing {
   --card-thumb-size: 56px;
   padding: 10px;
   gap: 6px;
-
-  /* The unread envelope in the top-right replaces the read-toggle column. */
-  .post-item-read {
-    display: none;
-  }
-
-  .post-item-main {
-    position: relative;
-  }
-
-  .post-item-title {
-    padding-right: 16px;
-  }
 }
 
-/* Same envelope as the read toggle, aligned with the title's first line. */
-.post-item-unread-mark {
+.layout--mobile .post-item-actions {
   display: none;
-  position: absolute;
-  top: 5px;
-  right: 0;
-  font-size: 12px;
-  line-height: 1;
-  color: var(--accent);
-}
-
-.layout--mobile .post-item-unread-mark {
-  display: flex;
 }
 
 /* Pull-to-refresh indicator: pinned at the top of the list, revealed as
@@ -2840,32 +2857,6 @@ body.reader-resizing {
   }
 }
 
-.pane-reader-topbar {
-  display: flex;
-  align-items: center;
-  padding: 4px 8px 4px 4px;
-  border-bottom: 1px solid var(--border);
-  flex-shrink: 0;
-}
-
-.pane-reader-back {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 44px;
-  padding: 0 12px 0 4px;
-  background: none;
-  border: none;
-  color: var(--accent);
-  font-family: var(--sans);
-  font-size: 0.83rem;
-  cursor: pointer;
-
-  svg {
-    font-size: 1.22rem;
-  }
-}
-
 .pane-reader-actions {
   display: flex;
   justify-content: space-around;
@@ -2873,6 +2864,7 @@ body.reader-resizing {
   border-top: 1px solid var(--border);
   flex-shrink: 0;
 
+  .pane-reader-read,
   .pane-reader-bookmark,
   .pane-reader-source,
   .pane-reader-archive {
@@ -2884,8 +2876,17 @@ body.reader-resizing {
 }
 
 .layout--mobile .post-reader {
-  padding: 20px 18px 32px;
+  padding: 60px 18px 32px;
   max-width: none;
+}
+
+/* Images wider than the text reach the screen edges, past the 18px padding. */
+.layout--mobile .post-reader-body img.post-reader-image--wide {
+  display: block;
+  width: calc(100% + 36px);
+  max-width: none;
+  margin-inline: -18px;
+  border-radius: 0;
 }
 
 .layout--mobile {
@@ -3041,11 +3042,7 @@ body.reader-resizing {
 /* ── Touch input ─────────────────────────────────────────────── */
 /* Hover-only controls would be invisible but still tappable on touch screens. */
 @media (hover: none) {
-  /* Read toggle keeps its slot so titles stay aligned. */
-  .post-item-read:not(.unread) {
-    visibility: hidden;
-  }
-
+  .post-item-read,
   .post-item-original,
   .post-item-bookmark:not(.bookmarked),
   .post-item-archive:not(.archived) {

@@ -3,7 +3,8 @@ import { TbArchiveOff } from "react-icons/tb";
 import { useArchivedPost } from "../../hooks/usePosts";
 import { useUnarchivePost } from "../../hooks/usePostMutations";
 import { useShortcutHandler } from "../../hooks/useShortcuts";
-import { formatDate } from "../../utils/utils";
+import { useWideImages } from "../../hooks/useWideImages";
+import { formatDateTime } from "../../utils/utils";
 import { extractHlsVideo } from "../../utils/hls";
 import { ReaderPane } from "../layout/ReaderPane";
 import { SanitizedHtml } from "../common/SanitizedHtml";
@@ -31,16 +32,18 @@ export function ArchiveReader({ postId, onClose, width }: Props) {
   useShortcutHandler("toggle_archive", unarchiveAndClose);
   useShortcutHandler("open_original", () => originalLinkRef.current?.click());
 
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useWideImages(bodyRef, archive?.id);
+
   if (!postId) return null;
 
   const rawBody = archive?.content ?? archive?.description;
   const video = rawBody ? extractHlsVideo(rawBody) : null;
   const body = video?.html ?? rawBody;
-  const date = formatDate(archive?.published_at ?? null);
+  const date = formatDateTime(archive?.published_at ?? null);
 
   const actions = archive && (
     <>
-      {rawBody && <PostSource html={rawBody} />}
       <button
         className="pane-reader-archive archived"
         onClick={unarchiveAndClose}
@@ -49,6 +52,7 @@ export function ArchiveReader({ postId, onClose, width }: Props) {
       >
         <TbArchiveOff />
       </button>
+      {rawBody && <PostSource html={rawBody} />}
     </>
   );
 
@@ -73,12 +77,12 @@ export function ArchiveReader({ postId, onClose, width }: Props) {
             )}
           </h1>
           <div className="post-reader-meta">
-            {date && <span>{date}</span>}
-            {archive.authors && <span>{archive.authors}</span>}
+            {archive.authors && <div className="post-reader-detail">{archive.authors}</div>}
+            {date && <div className="post-reader-detail">{date}</div>}
           </div>
           {video && <HlsVideo src={video.src} poster={video.poster} />}
           {body && (
-            <SanitizedHtml className="post-reader-body" html={body} />
+            <SanitizedHtml ref={bodyRef} className="post-reader-body" html={body} />
           )}
         </div>
       )}
