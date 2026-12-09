@@ -18,7 +18,7 @@ services:
 
   wyrm-server:
     image: ghcr.io/wyrmrss/wyrm-server:latest
-    container_name: wyrm-rss
+    container_name: wyrm-server
     environment:
       # required, the URL you open the web UI on
       WYRM_PUBLIC_URL: "http://localhost:3000"
@@ -26,8 +26,6 @@ services:
       WYRM_PORT: 3001
       WYRM_DATABASE_CONNECTION: "postgres://wyrm:wyrm@wyrm-db/wyrm"
       WYRM_DATABASE_POOL_SIZE: 30
-    ports:
-      - 3001:3001
     healthcheck:
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/3001"]
       interval: 5s
@@ -52,5 +50,6 @@ services:
       wyrm-server:
         condition: service_healthy
     restart: unless-stopped
+
 volumes:
   wyrm_data:

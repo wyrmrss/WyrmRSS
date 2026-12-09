@@ -12,5 +12,7 @@ COPY nginx.conf /etc/nginx/templates/default.conf.template
 USER nginx
 
 ENV WYRM_WEB_PORT=3000
+ENV WYRM_BACKEND_URL=http://wyrm-server:3001
+
 EXPOSE 3000
 
