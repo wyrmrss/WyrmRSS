@@ -321,7 +321,7 @@ version = "0.43.0"
 dependencies = [
  "actix-web",
  "api_utils",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chrono",
  "database",
  "serde",
