@@ -23,15 +23,17 @@ tauri-build = { version = "2.7.4", features = [] }
 # Versions are spelled out rather than inherited: this crate is outside the root
 # workspace, so `workspace = true` has nothing to resolve against. Keep these in
 # step with the root [workspace.dependencies].
-serde = { version = "1.0.228", features = ["derive"] }
+
+# Tauri
 tauri = { version = "2.12.5", features = ["devtools"] }
 tauri-plugin-opener = "2.5.4"
 tauri-plugin-window-state = "~2.5.0"
-tokio = { version = "1.52.3", features = ["full"] }
-tracing = "0.1.44"
-tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
+
+# Web server
+actix-cors = "0.7.1"
 actix-web = "4.13.0"
-thiserror = "2.0.18"
+
+# Wyrm crates
 # The whole point of the desktop build: sqlite instead of an embedded postgres.
 api_routes = { path = "../../crates/api/routes", default-features = false, features = [
   "sqlite",
@@ -42,15 +44,23 @@ api_utils = { path = "../../crates/api/utils", default-features = false, feature
 database = { path = "../../crates/database", default-features = false, features = [
   "sqlite",
 ] }
-wyrm_utils = { path = "../../crates/utils" }
-wyrm_auth = { path = "../../crates/auth", default-features = false, features = [
-  "sqlite",
-] }
 wyrm-rss = { path = "../../crates/rss", default-features = false, features = [
   "sqlite",
 ] }
+wyrm_auth = { path = "../../crates/auth", default-features = false, features = [
+  "sqlite",
+] }
+wyrm_utils = { path = "../../crates/utils" }
+
+# Runtime and logging
+tokio = { version = "1.52.3", features = ["full"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
+
+# Other
 rand = "0.10.2"
-actix-cors = "0.7.1"
+serde = { version = "1.0.228", features = ["derive"] }
+thiserror = "2.0.18"
 
 [dev-dependencies]
 reqwest = { version = "0.13.4", features = ["gzip"] }

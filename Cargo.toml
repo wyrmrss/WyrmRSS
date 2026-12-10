@@ -29,13 +29,12 @@ repository = "https://github.com/wyrmrss/WyrmRSS"
 rust-version = "1.94.1"
 
 [workspace.dependencies]
+# Web server
 actix-files = "0.6.10"
 actix-web = "4.13.0"
 actix-web-httpauth = "0.8.2"
-argon2 = { version = "0.6.0", features = ["getrandom"] }
-base64 = "0.23.1"
-chrono = { version = "0.4.44", features = ["serde"] }
-config = "0.15.23"
+
+# Database
 deadpool = "0.13.0"
 # Backend features (postgres/sqlite) are deliberately NOT set here — the
 # `database` crate's own `postgres`/`sqlite` features turn them on, so the
@@ -46,28 +45,42 @@ diesel-async = { version = "0.10.1", features = ["deadpool"] }
 diesel-derive-enum = { version = "2.1.0" }
 diesel-derive-newtype = { version = "2.1.2" }
 diesel_migrations = "2.4.0"
-feed-rs = "3.1.0"
-futures = "0.3.32"
-getrandom = "0.4.2"
-hex = "0.4.3"
 libsqlite3-sys = { version = "0.40.0", features = ["bundled"] }
-md-5 = "0.11.0"
-openidconnect = { version = "4.1.0", default-features = false, features = [
-  "timing-resistant-secret-traits",
-] }
+
+# Feeds and HTTP client
+feed-rs = "3.1.0"
 quick-xml = { version = "0.42.0", features = ["serialize"] }
 reqwest = { version = "0.13.4", features = ["gzip"] }
 reqwest-middleware = "0.5.2"
 reqwest-retry = "0.9.1"
 scraper = "0.29.0"
+url = "2.5.8"
+
+# Auth and crypto
+argon2 = { version = "0.6.0", features = ["getrandom"] }
+getrandom = "0.4.2"
+hex = "0.4.3"
+md-5 = "0.11.0"
+openidconnect = { version = "4.1.0", default-features = false, features = [
+  "timing-resistant-secret-traits",
+] }
+sha2 = "0.11.0"
+
+# Serialization and encoding
+base64 = "0.23.1"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
 serde_with = "3.20.0"
-sha2 = "0.11.0"
-smart-default = "0.7.1"
-thiserror = "2.0.18"
+ts-rs = { version = "12.0.1", features = ["chrono-impl", "no-serde-warnings"] }
+
+# Runtime and logging
+futures = "0.3.32"
 tokio = { version = "1.52.3", features = ["full"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter", "json"] }
-ts-rs = { version = "12.0.1", features = ["chrono-impl", "no-serde-warnings"] }
-url = "2.5.8"
+
+# Other
+chrono = { version = "0.4.44", features = ["serde"] }
+config = "0.15.23"
+smart-default = "0.7.1"
+thiserror = "2.0.18"
