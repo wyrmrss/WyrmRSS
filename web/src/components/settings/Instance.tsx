@@ -77,11 +77,12 @@ function LocalInstanceForm({ initial }: { initial: LocalInstanceResponse }) {
             </div>
           </div>
           <p className="settings-hint">
-            {registrationMode === "open"
-              ? "Anyone who can reach this instance can create an account."
-              : "No one can create an account."}
+            {registrationMode !== "open"
+              ? "No one can create an account."
+              : oidcConfigured && !allowPasswordLogin
+                ? "Anyone with an OpenID Connect account can create an account."
+                : "Anyone who can reach this instance can create an account."}
           </p>
-
           <h2 className="settings-section-title">Sign-in</h2>
           <div className="settings-field">
             <label>Allow password login</label>
