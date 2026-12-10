@@ -1,10 +1,28 @@
+import { useContext, useState } from "react";
+import { TbLogout } from "react-icons/tb";
 import { NavLink } from "react-router";
+import { AuthContext } from "../../context/AuthContext";
 import { useTheme, PALETTES } from "../../hooks/useTheme";
 import type { AccentKey } from "../../hooks/useTheme";
 import { FeedList } from "../feeds/FeedList";
 
 export function SideMenu() {
   const { theme, toggleTheme, accent, setAccent } = useTheme();
+
+  const { signedIn, signOut } = useContext(AuthContext);
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState(false);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    setSignOutError(false);
+    try {
+      await signOut();
+    } catch {
+      setSignOutError(true);
+      setSigningOut(false);
+    }
+  }
 
   return (
     <div className="sidebar">
@@ -55,6 +73,9 @@ export function SideMenu() {
 
       <FeedList />
 
+      {signOutError && (
+        <p className="sidebar-sign-out-error settings-status-err" role="alert">Sign-out failed. Please try again.</p>
+      )}
       <div className="sidebar-footer">
         <div className="accent-picker">
           {(Object.keys(PALETTES) as AccentKey[]).map((key) => (
@@ -74,6 +95,18 @@ export function SideMenu() {
         >
           {theme === "dark" ? "☀" : "☾"}
         </button>
+        {signedIn && (
+          <button
+            type="button"
+            className="sidebar-sign-out"
+            aria-label="Sign out"
+            title="Sign out"
+            disabled={signingOut}
+            onClick={handleSignOut}
+          >
+            <TbLogout aria-hidden="true" />
+          </button>
+        )}
       </div>
     </div>
   );
