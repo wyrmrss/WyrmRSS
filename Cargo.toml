@@ -34,7 +34,7 @@ actix-web = "4.13.0"
 actix-web-httpauth = "0.8.2"
 argon2 = { version = "0.6.0", features = ["getrandom"] }
 base64 = "0.22.1"
-chrono = "0.4.44"
+chrono = { version = "0.4.44", features = ["serde"] }
 config = "0.15.23"
 deadpool = "0.13.0"
 # Backend features (postgres/sqlite) are deliberately NOT set here — the

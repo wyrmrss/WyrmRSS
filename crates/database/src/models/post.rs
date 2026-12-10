@@ -403,28 +403,35 @@ impl PostInsertForm {
             .and_then(|m| m.description)
             .map(|d| d.content);
 
+        let updated_at = entry
+            .updated
+            .and_then(|date| DateTime::from_timestamp_micros(date.timestamp().as_microsecond()));
+
+        let published_at = entry
+            .published
+            .and_then(|date| DateTime::from_timestamp_micros(date.timestamp().as_microsecond()))
+            .or(updated_at);
+
         Self {
             feed_id,
             title: entry.title.map(|t| t.content),
             url: entry.links.into_iter().next().map(|l| l.href),
             thumbnail_url,
-            authors: if entry.authors.is_empty() {
-                None
-            } else {
-                Some(
-                    entry
-                        .authors
-                        .iter()
-                        .map(|a| match &a.email {
-                            Some(email) => format!("{} ({})", a.name, email),
-                            None => a.name.clone(),
-                        })
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                )
+            authors: {
+                let authors = entry
+                    .authors
+                    .into_iter()
+                    .filter_map(|author| match (author.name, author.email) {
+                        (Some(name), Some(email)) => Some(format!("{name} ({email})")),
+                        (Some(name), None) => Some(name),
+                        (None, Some(email)) => Some(email),
+                        (None, None) => None,
+                    })
+                    .collect::<Vec<_>>();
+                (!authors.is_empty()).then(|| authors.join(", "))
             },
-            published_at: entry.published.or(entry.updated),
-            updated_at: entry.updated,
+            published_at,
+            updated_at,
             description: entry.summary.map(|s| s.content).or(media_description),
             content: entry.content.and_then(|c| c.body),
             created_at: None,
