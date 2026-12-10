@@ -563,6 +563,25 @@ mod tests {
         assert_eq!(form.content, None);
     }
 
+    #[test]
+    fn media_feed_entry_with_empty_media_description_parses() {
+        let entry = atom_entry(concat!(
+            "<id>urn:video:2</id>",
+            "<title>Test Short</title>",
+            r#"<link rel="alternate" href="https://example.com/video/2"/>"#,
+            "<published>2026-01-02T03:04:05Z</published>",
+            "<media:group>",
+            "<media:title>Test Short</media:title>",
+            "<media:description></media:description>",
+            "</media:group>",
+        ));
+
+        let form = PostInsertForm::from_entry(entry, FeedId(7));
+
+        assert_eq!(form.title.as_deref(), Some("Test Short"));
+        assert_eq!(form.description, None);
+    }
+
     // Everything in here needs a live postgres server (see `setup_test_db`).
     #[cfg(feature = "postgres")]
     mod postgres {
