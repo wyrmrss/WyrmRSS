@@ -27,4 +27,4 @@ OIDC is disabled by default. See [OpenID Connect (OIDC)](/configuration/oidc/) f
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `WYRM_BACKEND_URL` | `http://localhost:3001` | Backend URL, must match where the backend is running |
+| `WYRM_BACKEND_URL` | `http://wyrm-server:3001` in Docker, `http://localhost:3001` from source | URL of the Wyrm server that the web UI sends `/api/` requests to |
