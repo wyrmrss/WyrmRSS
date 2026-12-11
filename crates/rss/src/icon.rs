@@ -24,6 +24,25 @@ use tracing::warn;
 /// Anything larger is not an icon worth storing and serving per feed.
 const MAX_ICON_BYTES: usize = 256 * 1024;
 
+/// Pixel-only image types allowed as feed icons.
+/// SVG is left out because it can run scripts when opened as a page.
+const RASTER_IMAGE_TYPES: [&str; 6] = [
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/x-icon",
+    "image/vnd.microsoft.icon",
+    "image/webp",
+];
+
+/// True when `content_type` is in [`RASTER_IMAGE_TYPES`], ignoring case and parameters.
+pub fn is_raster_image(content_type: &str) -> bool {
+    let mime_type = content_type.split(';').next().unwrap_or_default().trim();
+    RASTER_IMAGE_TYPES
+        .iter()
+        .any(|raster| mime_type.eq_ignore_ascii_case(raster))
+}
+
 /// How long a "checked, nothing found" result suppresses re-resolution.
 const RETRY_MISSING_AFTER: Duration = Duration::days(7);
 
