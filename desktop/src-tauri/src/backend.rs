@@ -1,8 +1,10 @@
 use crate::{
+    auth::{self},
     error::{WyrmDesktopError, WyrmDesktopResult},
     youtube::youtube_embed,
 };
 use actix_cors::Cors;
+use actix_files::{Files, NamedFile};
 use actix_web::{App, HttpServer, web};
 use api_utils::context::WyrmContext;
 use database::models::instance::LocalInstance;
@@ -56,17 +58,27 @@ pub async fn start_backend(app: &tauri::AppHandle) -> WyrmDesktopResult<()> {
         .path()
         .app_data_dir()
         .map_err(|e| WyrmDesktopError::AppDataDir(e.to_string()))?;
-    let info = bootstrap(data_dir).await?;
-    let _ = app.emit("wyrm://backend-ready", ());
+
+    // The frontend build, copied in by `bundle.resources` in tauri.conf.json.
+    // actix serves it so the page and API share an origin and cookie auth works.
+    let frontend_dir = app
+        .path()
+        .resource_dir()
+        .map_err(|e| WyrmDesktopError::ResourceDir(e.to_string()))?
+        .join("dist");
+
+    let info = bootstrap(data_dir, frontend_dir).await?;
     let _ = SERVER_INFO.set(info);
+    let _ = app.emit("wyrm://backend-ready", ());
+
     Ok(())
 }
 
 /// Opens the SQLite database in the given app-data directory, migrates it and
 /// starts the actix backend, returning how to reach it. Kept independent of
 /// `AppHandle` so it can be exercised directly (e.g. from tests) without a
-/// GUI/display.
-pub async fn bootstrap(data_dir: PathBuf) -> WyrmDesktopResult<ServerInfo> {
+/// GUI/display. `frontend_dir` is the built frontend actix serves at `/`.
+pub async fn bootstrap(data_dir: PathBuf, frontend_dir: PathBuf) -> WyrmDesktopResult<ServerInfo> {
     std::fs::create_dir_all(&data_dir)?;
 
     // Desktop is single-user: requests with this key act as the admin (user 1).
@@ -120,23 +132,36 @@ pub async fn bootstrap(data_dir: PathBuf) -> WyrmDesktopResult<ServerInfo> {
     info!("Starting up embedded HTTP server");
     let listener = TcpListener::bind((startup_conf.bind, 0))?;
     let port = listener.local_addr()?.port();
+
     startup_conf.public_url = format!("http://127.0.0.1:{port}");
 
     // api_routes wraps its protected routes in wyrm_auth's middleware, which needs `Auth`.
     let auth = web::Data::new(Auth::new(&startup_conf)?);
+    let launch_token = web::Data::new(auth::LaunchToken::new(desktop_key.clone()));
+
     let server = HttpServer::new(move || {
-        {
-            App::new()
-                .app_data(ctx.clone())
-                .app_data(auth.clone())
-                // The webview's origin (tauri://localhost, http://tauri.localhost,
-                // etc.) differs from this server's, so cross-origin fetches need
-                // CORS. Permissive is acceptable here: the server only binds
-                // 127.0.0.1 and every request still needs the per-launch api key.
-                .wrap(Cors::permissive())
-                .route("/youtube-embed", web::get().to(youtube_embed))
-        }
-        .configure(api_routes::config)
+        let app = App::new()
+            .app_data(ctx.clone())
+            .app_data(auth.clone())
+            .app_data(launch_token.clone())
+            // The webview's origin (tauri://localhost, http://tauri.localhost,
+            // etc.) differs from this server's, so cross-origin fetches need
+            // CORS. Permissive is acceptable here: the server only binds
+            // 127.0.0.1 and every request still needs the per-launch api key.
+            .wrap(Cors::permissive())
+            .route("/desktop-signin", web::get().to(auth::sign_in))
+            .route("/youtube-embed", web::get().to(youtube_embed))
+            .configure(api_routes::config);
+
+        // Serve the frontend.
+        // Registered after the API routes so `/` doesn't catch `/api`.
+        let index = frontend_dir.join("index.html");
+        app.service(
+            Files::new("/", &frontend_dir)
+                .index_file("index.html")
+                // Paths that aren't files are client-side routes like /settings.
+                .default_handler(web::to(move || std::future::ready(NamedFile::open(&index)))),
+        )
     })
     .listen(listener)
     .map_err(HttpServerError::BindError)
@@ -166,7 +191,11 @@ mod tests {
         let data_dir =
             std::env::temp_dir().join(format!("wyrm-desktop-poc-{}", std::process::id()));
 
-        let info = bootstrap(data_dir.clone())
+        // The test only exercises the API, so an empty frontend folder is enough.
+        let frontend_dir = data_dir.join("dist");
+        std::fs::create_dir_all(&frontend_dir).expect("should create frontend dir");
+
+        let info = bootstrap(data_dir.clone(), frontend_dir)
             .await
             .expect("bootstrap should succeed");
 

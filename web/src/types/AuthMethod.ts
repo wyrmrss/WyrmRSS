@@ -4,4 +4,4 @@
  * A way to sign in. Lists the methods enabled on this instance and records how each session signed
  * in.
  */
-export type AuthMethod = "oidc" | "password";
+export type AuthMethod = "oidc" | "password" | "desktop";

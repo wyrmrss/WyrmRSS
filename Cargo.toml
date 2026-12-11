@@ -30,7 +30,6 @@ rust-version = "1.94.1"
 
 [workspace.dependencies]
 # Web server
-actix-files = "0.6.10"
 actix-web = "4.13.0"
 actix-web-httpauth = "0.8.2"
 

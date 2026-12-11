@@ -2,6 +2,8 @@
 pub enum WyrmDesktopError {
     #[error("failed to resolve app data directory: {0}")]
     AppDataDir(String),
+    #[error("failed to resolve resource directory: {0}")]
+    ResourceDir(String),
     #[error(transparent)]
     Backend(#[from] wyrm_utils::error::WyrmError),
     #[error("io error: {0}")]

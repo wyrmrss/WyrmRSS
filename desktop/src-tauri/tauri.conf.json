@@ -16,6 +16,9 @@
   },
   "bundle": {
     "active": true,
+    "resources": {
+      "../../web/dist/": "dist/"
+    },
     "targets": [
       "deb",
       "rpm",

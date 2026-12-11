@@ -32,6 +32,7 @@ tauri-plugin-window-state = "~2.5.0"
 # Web server
 actix-cors = "0.7.1"
 actix-web = "4.13.0"
+actix-files = "0.7.7"
 
 # Wyrm crates
 # The whole point of the desktop build: sqlite instead of an embedded postgres.

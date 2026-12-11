@@ -1,3 +1,4 @@
+mod auth;
 mod backend;
 mod error;
 mod youtube;

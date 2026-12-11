@@ -19,6 +19,7 @@ use wyrm_utils::{error::WyrmError, result::WyrmResult};
 pub enum AuthMethod {
     Oidc,
     Password,
+    Desktop,
 }
 
 #[derive(Queryable, Selectable)]
