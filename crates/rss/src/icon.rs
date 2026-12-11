@@ -24,6 +24,25 @@ use tracing::warn;
 /// Anything larger is not an icon worth storing and serving per feed.
 const MAX_ICON_BYTES: usize = 256 * 1024;
 
+/// Pixel-only image types allowed as feed icons.
+/// SVG is left out because it can run scripts when opened as a page.
+const RASTER_IMAGE_TYPES: [&str; 6] = [
+    "image/png",
+    "image/jpeg",
+    "image/gif",
+    "image/x-icon",
+    "image/vnd.microsoft.icon",
+    "image/webp",
+];
+
+/// True when `content_type` is in [`RASTER_IMAGE_TYPES`], ignoring case and parameters.
+pub fn is_raster_image(content_type: &str) -> bool {
+    let mime_type = content_type.split(';').next().unwrap_or_default().trim();
+    RASTER_IMAGE_TYPES
+        .iter()
+        .any(|raster| mime_type.eq_ignore_ascii_case(raster))
+}
+
 /// How long a "checked, nothing found" result suppresses re-resolution.
 const RETRY_MISSING_AFTER: Duration = Duration::days(7);
 
@@ -139,7 +158,7 @@ async fn fetch_icon(http: &HttpClient, base: &str, href: &str) -> Option<(Vec<u8
     }
     let mime = sniff_image(&fetched.body)
         .map(String::from)
-        .or(fetched.content_type.filter(|ct| ct.starts_with("image/")))?;
+        .or(fetched.content_type.filter(|ct| is_raster_image(ct)))?;
     Some((fetched.body.to_vec(), mime))
 }
 
@@ -160,13 +179,6 @@ fn sniff_image(bytes: &[u8]) -> Option<&'static str> {
     }
     if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP".as_slice()) {
         return Some("image/webp");
-    }
-    // SVG has no magic number; accept only documents that open as SVG/XML,
-    // not arbitrary text that merely mentions an <svg> tag somewhere.
-    let head = std::str::from_utf8(&bytes[..bytes.len().min(1024)]).ok()?;
-    let head = head.trim_start_matches('\u{feff}').trim_start();
-    if head.starts_with("<svg") || (head.starts_with("<?xml") && head.contains("<svg")) {
-        return Some("image/svg+xml");
     }
     None
 }
@@ -193,16 +205,14 @@ mod tests {
             sniff_image(b"RIFF\x00\x00\x00\x00WEBPVP8 "),
             Some("image/webp")
         );
-        assert_eq!(
-            sniff_image(b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>"),
-            Some("image/svg+xml")
-        );
-        assert_eq!(
-            sniff_image(b"<?xml version=\"1.0\"?><svg/>"),
-            Some("image/svg+xml")
-        );
 
         assert_eq!(sniff_image(b""), None);
+        // SVG can run scripts, so it is never recognized as an icon.
+        assert_eq!(
+            sniff_image(b"<svg xmlns=\"http://www.w3.org/2000/svg\"/>"),
+            None
+        );
+        assert_eq!(sniff_image(b"<?xml version=\"1.0\"?><svg/>"), None);
         assert_eq!(sniff_image(b"<html><body>404</body></html>"), None);
         // Text mentioning <svg> mid-document is not an SVG.
         assert_eq!(sniff_image(b"<html>an inline <svg/> here</html>"), None);

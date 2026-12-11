@@ -403,28 +403,35 @@ impl PostInsertForm {
             .and_then(|m| m.description)
             .map(|d| d.content);
 
+        let updated_at = entry
+            .updated
+            .and_then(|date| DateTime::from_timestamp_micros(date.timestamp().as_microsecond()));
+
+        let published_at = entry
+            .published
+            .and_then(|date| DateTime::from_timestamp_micros(date.timestamp().as_microsecond()))
+            .or(updated_at);
+
         Self {
             feed_id,
             title: entry.title.map(|t| t.content),
             url: entry.links.into_iter().next().map(|l| l.href),
             thumbnail_url,
-            authors: if entry.authors.is_empty() {
-                None
-            } else {
-                Some(
-                    entry
-                        .authors
-                        .iter()
-                        .map(|a| match &a.email {
-                            Some(email) => format!("{} ({})", a.name, email),
-                            None => a.name.clone(),
-                        })
-                        .collect::<Vec<_>>()
-                        .join(", "),
-                )
+            authors: {
+                let authors = entry
+                    .authors
+                    .into_iter()
+                    .filter_map(|author| match (author.name, author.email) {
+                        (Some(name), Some(email)) => Some(format!("{name} ({email})")),
+                        (Some(name), None) => Some(name),
+                        (None, Some(email)) => Some(email),
+                        (None, None) => None,
+                    })
+                    .collect::<Vec<_>>();
+                (!authors.is_empty()).then(|| authors.join(", "))
             },
-            published_at: entry.published.or(entry.updated),
-            updated_at: entry.updated,
+            published_at,
+            updated_at,
             description: entry.summary.map(|s| s.content).or(media_description),
             content: entry.content.and_then(|c| c.body),
             created_at: None,
@@ -554,6 +561,25 @@ mod tests {
         assert_eq!(form.authors.as_deref(), Some("Test Author"));
         assert_eq!(form.description.as_deref(), Some("Test description."));
         assert_eq!(form.content, None);
+    }
+
+    #[test]
+    fn media_feed_entry_with_empty_media_description_parses() {
+        let entry = atom_entry(concat!(
+            "<id>urn:video:2</id>",
+            "<title>Test Short</title>",
+            r#"<link rel="alternate" href="https://example.com/video/2"/>"#,
+            "<published>2026-01-02T03:04:05Z</published>",
+            "<media:group>",
+            "<media:title>Test Short</media:title>",
+            "<media:description></media:description>",
+            "</media:group>",
+        ));
+
+        let form = PostInsertForm::from_entry(entry, FeedId(7));
+
+        assert_eq!(form.title.as_deref(), Some("Test Short"));
+        assert_eq!(form.description, None);
     }
 
     // Everything in here needs a live postgres server (see `setup_test_db`).
