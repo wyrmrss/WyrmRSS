@@ -150,7 +150,7 @@ async fn sign_in(
         // signed in at the provider, so replace it with an OIDC session.
         let allow_password_login = ctx.local_instance.read()?.allow_password_login;
         let authenticated =
-            if auth.session_allowed(authenticated.user.sign_in.as_ref(), allow_password_login) {
+            if auth.session_allowed(&authenticated.user.sign_in, allow_password_login) {
                 authenticated
             } else {
                 sessions.revoke(&ctx.db_pool, req).await?;

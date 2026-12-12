@@ -39,12 +39,12 @@ pub struct AuthenticatedUser {
     pub id: UserId,
     pub username: String,
     pub is_admin: bool,
-    /// None when signed in with the desktop app's key.
-    pub sign_in: Option<SignIn>,
+    /// When signed in and how.
+    pub sign_in: SignIn,
 }
 
 impl AuthenticatedUser {
-    pub fn new(user: LocalUser, sign_in: Option<SignIn>) -> Self {
+    pub fn new(user: LocalUser, sign_in: SignIn) -> Self {
         Self {
             id: user.id,
             username: user.username,
@@ -84,9 +84,9 @@ impl AuthenticatedUser {
 
     /// Errors with a 403 unless this session signed in with `method` within [`RECENT_SIGN_IN`].
     pub fn require_recent_sign_in(&self, method: AuthMethod) -> WyrmResult<()> {
-        let is_recent = self.sign_in.as_ref().is_some_and(|sign_in| {
-            sign_in.auth_method == method && Utc::now() - sign_in.signed_in_at <= RECENT_SIGN_IN
-        });
+        let is_recent = self.sign_in.auth_method == method
+            && Utc::now() - self.sign_in.signed_in_at <= RECENT_SIGN_IN;
+
         if !is_recent {
             return Err(AuthError::RecentSignInRequired.into());
         }

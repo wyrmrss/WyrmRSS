@@ -55,9 +55,8 @@ impl Auth {
     }
 
     /// False for a password session while password login is off.
-    pub fn session_allowed(&self, sign_in: Option<&SignIn>, allow_password_login: bool) -> bool {
-        self.password_enabled(allow_password_login)
-            || sign_in.is_none_or(|sign_in| sign_in.auth_method != AuthMethod::Password)
+    pub fn session_allowed(&self, sign_in: &SignIn, allow_password_login: bool) -> bool {
+        self.password_enabled(allow_password_login) || sign_in.auth_method != AuthMethod::Password
     }
 
     /// True when OIDC is compiled in and configured.
@@ -114,7 +113,7 @@ impl Auth {
     ) -> WyrmResult<bool> {
         let authenticated = self.sessions.authenticate(pool, req).await?;
         Ok(authenticated.is_some_and(|authenticated| {
-            self.session_allowed(authenticated.user.sign_in.as_ref(), allow_password_login)
+            self.session_allowed(&authenticated.user.sign_in, allow_password_login)
         }))
     }
 }
@@ -184,11 +183,12 @@ mod tests {
         let auth = Auth::new(&oidc_config()).expect("valid config");
         let password = sign_in_with(AuthMethod::Password);
         let oidc = sign_in_with(AuthMethod::Oidc);
+        let desktop = sign_in_with(AuthMethod::Desktop);
 
-        assert!(!auth.session_allowed(Some(&password), false));
-        assert!(auth.session_allowed(Some(&oidc), false));
-        // Without a sign-in record, nothing is blocked.
-        assert!(auth.session_allowed(None, false));
+        assert!(!auth.session_allowed(&password, false));
+        assert!(auth.session_allowed(&oidc, false));
+        // Only password sessions are blocked.
+        assert!(auth.session_allowed(&desktop, false));
     }
 
     #[cfg(feature = "oidc")]
@@ -197,7 +197,7 @@ mod tests {
         let auth = Auth::new(&oidc_config()).expect("valid config");
         let password = sign_in_with(AuthMethod::Password);
 
-        assert!(auth.session_allowed(Some(&password), true));
+        assert!(auth.session_allowed(&password, true));
     }
 
     #[test]
@@ -209,6 +209,6 @@ mod tests {
         let auth = Auth::new(&config).expect("valid config");
         let password = sign_in_with(AuthMethod::Password);
 
-        assert!(auth.session_allowed(Some(&password), false));
+        assert!(auth.session_allowed(&password, false));
     }
 }

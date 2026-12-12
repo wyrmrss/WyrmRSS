@@ -83,7 +83,7 @@ impl SessionManager {
         .await?;
 
         Ok(Authenticated {
-            user: AuthenticatedUser::new(user, Some(SignIn::from(&session))),
+            user: AuthenticatedUser::new(user, SignIn::from(&session)),
             cookie: Some(self.cookie(token, expires_at)),
         })
     }
@@ -120,7 +120,7 @@ impl SessionManager {
         let now = Utc::now();
         if !needs_refresh(session.last_seen_at, now) {
             return Ok(Some(Authenticated {
-                user: AuthenticatedUser::new(user, Some(SignIn::from(&session))),
+                user: AuthenticatedUser::new(user, SignIn::from(&session)),
                 cookie: None,
             }));
         }
@@ -133,7 +133,7 @@ impl SessionManager {
         };
 
         Ok(Some(Authenticated {
-            user: AuthenticatedUser::new(user, Some(SignIn::from(&session))),
+            user: AuthenticatedUser::new(user, SignIn::from(&session)),
             cookie: Some(self.cookie(cookie.value().to_owned(), session.expires_at)),
         }))
     }

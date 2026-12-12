@@ -38,7 +38,7 @@ pub async fn middleware(
         .map_err(WyrmError::from)?
         .allow_password_login;
 
-    if !auth.session_allowed(authenticated.user.sign_in.as_ref(), allow_password_login) {
+    if !auth.session_allowed(&authenticated.user.sign_in, allow_password_login) {
         return Err(ErrorUnauthorized("Password login disabled"));
     }
 
