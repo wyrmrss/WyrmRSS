@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WyrmRSS</title>
+    <!-- Shown by the desktop app when its backend fails to start, colors match index.css -->
+    <style>
+      :root {
+        --text: #4a4454;
+        --text-h: #08060d;
+        --bg: #fff;
+        --border: #e5e4e7;
+        --code-bg: #f4f3ec;
+        color-scheme: light dark;
+        font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+        color: var(--text);
+        background: var(--bg);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --text: #9ca3af;
+          --text-h: #f3f4f6;
+          --bg: #16171d;
+          --border: #2e303a;
+          --code-bg: #1f2028;
+        }
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 24px;
+        padding: 32px;
+        box-sizing: border-box;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 500;
+        color: var(--text-h);
+      }
+
+      pre {
+        margin: 0;
+        max-width: 720px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px 16px;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        background: var(--code-bg);
+        color: var(--text-h);
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 14px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+
+      pre[hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <picture>
+      <source srcset="/l-o-light.svg" media="(prefers-color-scheme: dark)" />
+      <img src="/l-o-dark.svg" alt="WyrmRSS" width="280" />
+    </picture>
+    <h1>WyrmRSS couldn't start</h1>
+    <pre id="error" hidden><code></code></pre>
+    <script>
+      // Set by the desktop app's initialization script.
+      if (typeof window.startupError === "string") {
+        const error = document.getElementById("error");
+        error.querySelector("code").textContent = window.startupError;
+        error.hidden = false;
+      }
+    </script>
+  </body>
+</html>

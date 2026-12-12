@@ -60,7 +60,25 @@ pub fn run() {
                     }
                     Err(err) => {
                         error!("failed to start embedded backend: {err}");
-                        app_handle.exit(1);
+
+                        // The page reads window.startupError and shows it as text.
+                        let error_json = serde_json::to_string(&err.to_string())
+                            .expect("a string always serializes to JSON");
+
+                        if let Err(err) = tauri::WebviewWindowBuilder::new(
+                            &app_handle,
+                            "main",
+                            tauri::WebviewUrl::App("startup-error.html".into()),
+                        )
+                        .title("WyrmRSS")
+                        .inner_size(1200.0, 800.0)
+                        .min_inner_size(800.0, 600.0)
+                        .initialization_script(format!("window.startupError = {error_json};"))
+                        .build()
+                        {
+                            error!("failed to open startup error window: {err}");
+                            app_handle.exit(1);
+                        }
                     }
                 }
             });
