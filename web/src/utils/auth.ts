@@ -28,10 +28,6 @@ export async function fetchWithAuth(url: string, init: RequestInit = {}): Promis
   return res;
 }
 
-export function handleUnauthorized(): void {
-  window.dispatchEvent(new Event(AUTH.unauthorizedEvent));
-}
-
 export async function fetchAuthStatus(): Promise<AuthStatusResponse | null> {
   try {
     const response = await fetchWithAuth(ENDPOINTS.auth.status());

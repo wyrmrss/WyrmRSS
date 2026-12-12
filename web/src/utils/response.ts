@@ -1,4 +1,4 @@
-import { handleUnauthorized } from "./auth";
+import { AUTH } from "./constants";
 import { throwApiError } from "./error";
 
 export async function json<T>(res: Response): Promise<T> {
@@ -14,7 +14,7 @@ export async function noContent(res: Response): Promise<void> {
 
 function isUnauthorized(res: Response) {
   if (res.status === 401) {
-    handleUnauthorized();
+    window.dispatchEvent(new Event(AUTH.unauthorizedEvent));
     throw new Error("Unauthorized");
   }
 }
