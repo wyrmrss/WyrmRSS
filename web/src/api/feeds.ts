@@ -5,7 +5,7 @@ import type { CreateFeed } from "../types/CreateFeed";
 import type { UpdateFeed } from "../types/UpdateFeed";
 import { ENDPOINTS } from "../utils/api";
 import { fetchWithAuth } from "../utils/auth";
-import { blob, json, noContent } from "../utils/response";
+import { json, noContent } from "../utils/response";
 
 export const getFeeds = (): Promise<FeedView[]> =>
   fetchWithAuth(ENDPOINTS.feeds.list()).then<FeedView[]>(json);
@@ -13,8 +13,9 @@ export const getFeeds = (): Promise<FeedView[]> =>
 export const getFeed = (id: FeedId): Promise<Feed> =>
   fetchWithAuth(ENDPOINTS.feeds.get(id)).then<Feed>(json);
 
-export const getFeedIcon = (id: FeedId): Promise<Blob> =>
-  fetchWithAuth(ENDPOINTS.feeds.icon(id)).then(blob);
+/** URL of a feed's icon, or `undefined` when it has none (render the initials then). */
+export const feedIconUrl = (feed?: { id: FeedId; hasIcon: boolean }): string | undefined =>
+  feed?.hasIcon ? ENDPOINTS.feeds.icon(feed.id) : undefined;
 
 
 export const createFeed = (body: CreateFeed): Promise<Feed> =>

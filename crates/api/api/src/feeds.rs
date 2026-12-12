@@ -56,8 +56,8 @@ pub async fn icon(
 
     Ok(HttpResponse::Ok()
         .content_type(content_type)
-        // Icons rarely change, so browsers can cache them.
-        .insert_header((header::CACHE_CONTROL, "max-age=86400"))
+        // Icons rarely change, so browsers can cache them, but not shared caches.
+        .insert_header((header::CACHE_CONTROL, "private, max-age=86400"))
         // Browsers must trust the content type, not guess from the bytes.
         .insert_header((header::X_CONTENT_TYPE_OPTIONS, "nosniff"))
         // If opened as a page, it can't run scripts or load anything.

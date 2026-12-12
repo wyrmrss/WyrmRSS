@@ -12,12 +12,6 @@ export async function noContent(res: Response): Promise<void> {
   if (!res.ok) await throwApiError(res);
 }
 
-export async function blob(res: Response): Promise<Blob> {
-  isUnauthorized(res);
-  if (!res.ok) await throwApiError(res);
-  return res.blob();
-}
-
 function isUnauthorized(res: Response) {
   if (res.status === 401) {
     handleUnauthorized();

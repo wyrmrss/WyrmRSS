@@ -4,9 +4,8 @@ import { MobileTabBar } from "../components/layout/MobileTabBar";
 import { DemoBanner } from "../components/layout/DemoBanner";
 import { DemoInstallHint } from "../components/layout/DemoInstallHint";
 import { ServerStatusBanner } from "../components/layout/ServerStatusBanner";
-import { useFeedIcon } from "../hooks/useFeeds";
+import { FeedAvatar } from "../components/feeds/FeedAvatar";
 import { useScreenTitle } from "../hooks/useScreenTitle";
-import { initials } from "../utils/posts";
 
 export function MobileLayout() {
   const { pathname } = useLocation();
@@ -14,7 +13,6 @@ export function MobileLayout() {
   const { postId } = useParams();
   const navigate = useNavigate();
   const { title, subtitle, feed } = useScreenTitle();
-  const iconUrl = useFeedIcon(feed);
   const onSettings = pathname.startsWith("/settings");
 
   // Back to wherever the feed was opened from (Feeds, Radar…). A deep link
@@ -32,12 +30,14 @@ export function MobileLayout() {
             <TbChevronLeft />
           </button>
         )}
-        {feed &&
-          (iconUrl ? (
-            <img className="mobile-topbar-icon" src={iconUrl} alt="" />
-          ) : (
-            <span className="mobile-topbar-icon mobile-topbar-initials">{initials(feed.name)}</span>
-          ))}
+        {feed && (
+          <FeedAvatar
+            feed={feed}
+            iconClassName="mobile-topbar-icon"
+            initialsClassName="mobile-topbar-icon mobile-topbar-initials"
+            lazy={false}
+          />
+        )}
         <div className="mobile-topbar-heading">
           <h1 className="mobile-topbar-title">{title}</h1>
           {subtitle && <span className="mobile-topbar-subtitle">{subtitle}</span>}

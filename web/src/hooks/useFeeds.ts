@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createFeed, deleteFeed, getFeedIcon, getFeeds, pollFeeds, updateFeed } from "../api/feeds";
-import { evictFeedIconIfUrlChanged, feedIconKey, feedKeys, setFeedPauseState } from "../cache/feeds";
+import { createFeed, deleteFeed, getFeeds, pollFeeds, updateFeed } from "../api/feeds";
+import { feedKeys, setFeedPauseState } from "../cache/feeds";
 import { postKeys } from "../cache/posts";
 import { accountKey } from "./useAccount";
 import { folderKeys } from "./useFolders";
@@ -8,7 +8,6 @@ import { useLocalInstance } from "./useLocalInstance";
 import type { CreateFeed } from "../types/CreateFeed";
 import type { UpdateFeed } from "../types/UpdateFeed";
 import type { FeedId } from "../types/FeedId";
-import type { FeedMeta } from "../components/posts/PostItem";
 
 export function useFeeds() {
   const pollIntervalSecs = useLocalInstance().data?.feed_poll_interval_secs;
@@ -34,27 +33,6 @@ export function useFeed(id?: FeedId) {
   });
 }
 
-/**
- * Object URL for a feed's icon, or `undefined` while it loads / when the
- * feed has none (render the initials fallback then). The blob is fetched
- * with auth once per feed and shared by every post row via the query cache;
- * the key sits outside `feedKeys.all` so feed mutations don't refetch icons,
- * except a URL edit, which evicts it explicitly — see
- * `evictFeedIconIfUrlChanged`.
- */
-export function useFeedIcon(feed?: FeedMeta): string | undefined {
-  const { data } = useQuery({
-    queryKey: feedIconKey(feed?.id),
-    queryFn: () => getFeedIcon(feed!.id).then(URL.createObjectURL),
-    enabled: !!feed?.hasIcon,
-    // Object URLs stay valid for the whole session; never refetch or evict
-    // (eviction would leak the URL without revoking it).
-    staleTime: Infinity,
-    gcTime: Infinity,
-  });
-  return data;
-}
-
 export function useCreateFeed() {
   const qc = useQueryClient();
   return useMutation({
@@ -76,8 +54,7 @@ export function useUpdateFeed() {
   return useMutation({
     mutationFn: ({ id, body }: { id: FeedId; body: UpdateFeed }) =>
       updateFeed(id, body),
-    onSuccess: (_feed, { id, body }) => {
-      evictFeedIconIfUrlChanged(qc, id, body.url);
+    onSuccess: (_feed, { body }) => {
       qc.invalidateQueries({ queryKey: feedKeys.all });
       // Only assigning a folder name can create one; clearing (null/blank)
       // or leaving it untouched never changes the folder list.

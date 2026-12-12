@@ -7,9 +7,8 @@ import type { Post } from "../../types/Post";
 import type { FeedId } from "../../types/FeedId";
 import { useArchivePost, useUnarchivePost, useSetPostRead, useSetPostBookmarked } from "../../hooks/usePostMutations";
 import { useSettings } from "../../hooks/useSettings";
-import { useFeedIcon } from "../../hooks/useFeeds";
+import { FeedAvatar } from "../feeds/FeedAvatar";
 import { useTheme } from "../../hooks/useTheme";
-import { initials } from "../../utils/posts";
 import { plainTextSnippet } from "../../utils/radar";
 import { CONTENT } from "../../utils/constants";
 import { formatLastFetched } from "../../utils/utils";
@@ -37,7 +36,6 @@ export const PostItem = memo(function PostItem({ post, to, active, feed, showFee
   const { mutate: archivePost } = useArchivePost();
   const { mutate: unarchivePost } = useUnarchivePost();
   const { data: settings } = useSettings();
-  const iconUrl = useFeedIcon(feed);
   const { density, snippetLines, hideThumbnails } = useTheme();
   const card = density === "card";
   const showThumbnail = card && !hideThumbnails;
@@ -142,13 +140,9 @@ export const PostItem = memo(function PostItem({ post, to, active, feed, showFee
     </span>
   );
 
-  const feedBadge =
-    feed &&
-    (iconUrl ? (
-      <img className="post-item-icon" src={iconUrl} alt="" loading="lazy" />
-    ) : (
-      <span className="post-item-feed">{initials(feed.name)}</span>
-    ));
+  const feedBadge = feed && (
+    <FeedAvatar feed={feed} iconClassName="post-item-icon" initialsClassName="post-item-feed" />
+  );
 
   return (
     <Link

@@ -1,8 +1,8 @@
 import { Link } from "react-router";
-import { useFeeds, useFeedIcon } from "../../hooks/useFeeds";
+import { FeedAvatar } from "./FeedAvatar";
+import { useFeeds } from "../../hooks/useFeeds";
 import { usePosts } from "../../hooks/usePosts";
 import { useUnreadOnly } from "../../hooks/useUnreadOnly";
-import { initials } from "../../utils/posts";
 import { plainTextSnippet } from "../../utils/radar";
 import { CONTENT } from "../../utils/constants";
 import type { FeedView } from "../../types/FeedView";
@@ -14,7 +14,6 @@ import type { FeedView } from "../../types/FeedView";
 // refetching.
 function RadarCard({ feed }: { feed: FeedView }) {
   const { unreadOnly } = useUnreadOnly();
-  const iconUrl = useFeedIcon({ id: feed.id, name: feed.title, hasIcon: feed.has_icon });
   const { data } = usePosts({
     feed_id: feed.id,
     unread_only: unreadOnly ? undefined : false,
@@ -24,11 +23,11 @@ function RadarCard({ feed }: { feed: FeedView }) {
   return (
     <Link to={`/feeds/${feed.id}`} className="radar-card">
       <div className="radar-card-head">
-        {iconUrl ? (
-          <img className="radar-card-icon" src={iconUrl} alt="" loading="lazy" />
-        ) : (
-          <span className="radar-card-avatar">{initials(feed.title)}</span>
-        )}
+        <FeedAvatar
+          feed={{ id: feed.id, name: feed.title, hasIcon: feed.has_icon }}
+          iconClassName="radar-card-icon"
+          initialsClassName="radar-card-avatar"
+        />
         <span className="radar-card-title">{feed.title}</span>
         <span className="radar-card-count">
           {feed.unread_count > 999 ? "999+" : feed.unread_count} new
@@ -46,15 +45,13 @@ function RadarCard({ feed }: { feed: FeedView }) {
 
 // Compact row for everything past the featured tier: icon, title, count.
 function RadarRow({ feed }: { feed: FeedView }) {
-  const iconUrl = useFeedIcon({ id: feed.id, name: feed.title, hasIcon: feed.has_icon });
-
   return (
     <Link to={`/feeds/${feed.id}`} className="radar-row">
-      {iconUrl ? (
-        <img className="radar-row-icon" src={iconUrl} alt="" loading="lazy" />
-      ) : (
-        <span className="radar-row-avatar">{initials(feed.title)}</span>
-      )}
+      <FeedAvatar
+        feed={{ id: feed.id, name: feed.title, hasIcon: feed.has_icon }}
+        iconClassName="radar-row-icon"
+        initialsClassName="radar-row-avatar"
+      />
       <span className="radar-row-title">{feed.title}</span>
       <span className="radar-row-count">{feed.unread_count > 999 ? "999+" : feed.unread_count}</span>
     </Link>
