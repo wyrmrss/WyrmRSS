@@ -1,18 +1,16 @@
 import type { InstanceSetup } from "../types/InstanceSetup";
 import type { LocalInstanceResponse } from "../types/LocalInstanceResponse";
 import type { UpdateLocalInstance } from "../types/UpdateLocalInstance";
-import { ENDPOINTS } from "../utils/api";
-import { fetchWithAuth } from "../utils/auth";
+import { apiFetch, ENDPOINTS } from "../utils/api";
 import { json, noContent } from "../utils/response";
 
 /** Public, readable before sign-in. Some fields are hidden until signed in. */
 export const getLocalInstance = (): Promise<LocalInstanceResponse> =>
-  fetchWithAuth(ENDPOINTS.instance.get()).then(json<LocalInstanceResponse>);
+  apiFetch(ENDPOINTS.instance.get()).then(json<LocalInstanceResponse>);
 
 /** Creates the owner account; the response sets the session cookie. */
-// fetchWithAuth for the CSRF header the server checks on POSTs.
 export const setupInstance = (body: InstanceSetup): Promise<void> =>
-  fetchWithAuth(ENDPOINTS.instance.setup(), {
+  apiFetch(ENDPOINTS.instance.setup(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -20,7 +18,7 @@ export const setupInstance = (body: InstanceSetup): Promise<void> =>
 
 /** Admins only. */
 export const updateLocalInstance = (body: UpdateLocalInstance): Promise<LocalInstanceResponse> =>
-  fetchWithAuth(ENDPOINTS.admin.instance(), {
+  apiFetch(ENDPOINTS.admin.instance(), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),

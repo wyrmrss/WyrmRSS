@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { fetchAuthStatus, fetchWithAuth } from "../../utils/auth";
-import { ENDPOINTS } from "../../utils/api";
+import { fetchAuthStatus } from "../../utils/auth";
+import { apiFetch, ENDPOINTS } from "../../utils/api";
 import { AUTH } from "../../utils/constants";
 import { AuthContext } from "../../context/AuthContext";
 import type { AuthStatusResponse } from "../../types/AuthStatusResponse";
@@ -71,7 +71,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, []);
 
   async function signOut() {
-    const response = await fetchWithAuth(ENDPOINTS.auth.logout(), { method: "POST" });
+    const response = await apiFetch(ENDPOINTS.auth.logout(), { method: "POST" });
     if (!response.ok) throw new Error("Sign-out failed. Please try again.");
     // A full navigation clears reader caches and returns to the sign-in screen.
     window.location.assign("/");

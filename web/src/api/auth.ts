@@ -1,11 +1,10 @@
 import type { LoginRequest } from "../types/LoginRequest";
 import type { RegisterAccount } from "../types/RegisterAccount";
-import { ENDPOINTS } from "../utils/api";
-import { fetchWithAuth } from "../utils/auth";
+import { apiFetch, ENDPOINTS } from "../utils/api";
 
 /** Signs in with a password. Returns the raw response for the sign-in form to check. */
 export const login = (body: LoginRequest): Promise<Response> =>
-  fetchWithAuth(ENDPOINTS.auth.login(), {
+  apiFetch(ENDPOINTS.auth.login(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
@@ -20,7 +19,7 @@ export function startOidcLink(returnTo?: string) {
 
 /** Creates an account and signs in. Returns the raw response for the sign-up form to check. */
 export const register = (body: RegisterAccount): Promise<Response> =>
-  fetchWithAuth(ENDPOINTS.auth.register(), {
+  apiFetch(ENDPOINTS.auth.register(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),

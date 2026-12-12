@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { TbDownload } from "react-icons/tb";
 import { useImportOpml } from "../../hooks/useSettings";
-import { ENDPOINTS } from "../../utils/api";
-import { fetchWithAuth } from "../../utils/auth";
+import { apiFetch, ENDPOINTS } from "../../utils/api";
 
 export function Opml() {
   const { mutate, isPending, isSuccess, isError } = useImportOpml();
@@ -58,7 +57,7 @@ export function Opml() {
       <button
         className="btn btn-ghost settings-export-btn"
         onClick={async () => {
-          const res = await fetchWithAuth(ENDPOINTS.settings.export());
+          const res = await apiFetch(ENDPOINTS.settings.export());
           if (!res.ok) return;
           const blob = await res.blob();
           const url = URL.createObjectURL(blob);

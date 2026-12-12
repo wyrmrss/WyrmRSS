@@ -7,6 +7,7 @@ import type { FolderId } from "../types/FolderId";
 import type { HostCredentialId } from "../types/HostCredentialId";
 import type { ShortcutAction } from "../types/ShortcutAction";
 import type { UserId } from "../types/UserId";
+import { AUTH } from "./constants";
 
 // Same-origin everywhere: behind nginx, or served by the desktop app's embedded backend.
 const API_BASE = "/api/v1";
@@ -113,3 +114,30 @@ export const ENDPOINTS = {
     youtubeEmbed: (videoId: string) => `/youtube-embed?v=${encodeURIComponent(videoId)}`,
   },
 } as const;
+
+// Wyrm's nginx, or any proxy in front of it, answers with these when the backend is down.
+// Not 504: the server itself sends that when a manual poll outlasts the HTTP timeout.
+const GATEWAY_ERRORS = new Set([502, 503]);
+
+// Every API request goes through here. Adds the CSRF header to non-GET requests,
+// raises "wyrm:unreachable" when the server can't be reached and
+// "wyrm:reachable" once it answers again (see ServerStatusBanner).
+export async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers);
+  if (!["GET", "HEAD", "OPTIONS"].includes((init.method ?? "GET").toUpperCase())) {
+    headers.set(AUTH.csrfHeader, AUTH.csrfValue);
+  }
+  let res: Response;
+  try {
+    res = await fetch(url, { ...init, headers });
+  } catch (e) {
+    // An aborted request was cancelled on purpose, not lost.
+    if (!(e instanceof DOMException && e.name === "AbortError")) {
+      window.dispatchEvent(new Event("wyrm:unreachable"));
+    }
+    throw e;
+  }
+  const reachable = !GATEWAY_ERRORS.has(res.status);
+  window.dispatchEvent(new Event(reachable ? "wyrm:reachable" : "wyrm:unreachable"));
+  return res;
+}
