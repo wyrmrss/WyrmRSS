@@ -34,7 +34,6 @@ export const STORAGE_KEYS = {
 };
 
 export const AUTH = {
-  desktopKeyHeader: "x-wyrm-desktop-key",
   csrfHeader: "x-wyrm-csrf",
   csrfValue: "1",
   unauthorizedEvent: "wyrm:unauthorized",
@@ -73,5 +72,4 @@ export const TIMING = {
   searchDebounceMs: 300,
   // How long the demo banner shows "restricted" after a blocked write.
   demoRestrictedMs: 3000,
-  desktopBackendTimeoutMs: 30_000,
 };

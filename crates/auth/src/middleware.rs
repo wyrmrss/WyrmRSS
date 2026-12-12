@@ -1,4 +1,4 @@
-use crate::{Auth, authenticated_user::AuthenticatedUser};
+use crate::Auth;
 use actix_web::{
     Error,
     HttpMessage,
@@ -10,7 +10,6 @@ use actix_web::{
     web,
 };
 use api_utils::context::WyrmContext;
-use database::{models::local_user::LocalUser, newtypes::UserId};
 use wyrm_utils::error::WyrmError;
 
 pub async fn middleware(
@@ -24,14 +23,6 @@ pub async fn middleware(
     let auth = req
         .app_data::<web::Data<Auth>>()
         .expect("auth data configured");
-
-    // The desktop app's per-launch key. Desktop is single-user, so it acts as user 1.
-    if auth.desktop_key_valid(req.request()) {
-        let user = LocalUser::get(&ctx.db_pool, UserId(1)).await?;
-        req.extensions_mut()
-            .insert(AuthenticatedUser::new(user, None));
-        return next.call(req).await;
-    }
 
     let sessions = auth.sessions();
 

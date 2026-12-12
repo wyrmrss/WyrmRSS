@@ -23,7 +23,9 @@ use wyrm_utils::{
 
 /// How long a session survives without requests.
 /// User activity extends it, at most once per [`SESSION_REFRESH_INTERVAL`].
-pub(crate) const SESSION_IDLE_TIMEOUT: TimeDelta = TimeDelta::hours(12);
+const SESSION_IDLE_TIMEOUT: TimeDelta = TimeDelta::hours(12);
+/// Desktop sessions last for years, the app signs in again on every launch.
+const DESKTOP_SESSION_IDLE_TIMEOUT: TimeDelta = TimeDelta::days(365 * 10);
 /// How long after its last refresh a session goes before its expiry is extended again.
 /// Requests within this window only read the session, avoiding a DB write per request.
 const SESSION_REFRESH_INTERVAL: TimeDelta = TimeDelta::minutes(5);
@@ -66,7 +68,7 @@ impl SessionManager {
     ) -> WyrmResult<Authenticated> {
         let token = generate_session_token();
         let now = Utc::now();
-        let expires_at = now + SESSION_IDLE_TIMEOUT;
+        let expires_at = now + idle_timeout(auth_method);
 
         let session = Session::create(
             pool,
@@ -124,7 +126,8 @@ impl SessionManager {
         }
 
         // None if it expired or was revoked between the read and this write.
-        let Some(session) = Session::refresh(pool, &token_hash, now + SESSION_IDLE_TIMEOUT).await?
+        let Some(session) =
+            Session::refresh(pool, &token_hash, now + idle_timeout(session.auth_method)).await?
         else {
             return Ok(None);
         };
@@ -159,6 +162,11 @@ impl SessionManager {
             Session::delete_others(pool, user_id, &token_hash(cookie.value())).await?;
         }
         Ok(())
+    }
+
+    /// Deletes all the user's sessions.
+    pub async fn revoke_all(&self, pool: &DatabasePool, user_id: UserId) -> WyrmResult<()> {
+        Session::delete_all_for_user(pool, user_id).await
     }
 
     pub fn check_csrf(&self, req: &HttpRequest) -> WyrmResult<()> {
@@ -202,6 +210,13 @@ impl SessionManager {
         } else {
             "wyrm_session"
         }
+    }
+}
+
+fn idle_timeout(auth_method: AuthMethod) -> TimeDelta {
+    match auth_method {
+        AuthMethod::Desktop => DESKTOP_SESSION_IDLE_TIMEOUT,
+        _ => SESSION_IDLE_TIMEOUT,
     }
 }
 
@@ -308,5 +323,15 @@ mod tests {
             .insert_header((header::ORIGIN, "https://evil.example.com"))
             .to_http_request();
         assert!(is_csrf_failure(sessions.check_csrf(&foreign)));
+    }
+
+    #[test]
+    fn idle_timeout_depends_on_auth_method() {
+        assert_eq!(idle_timeout(AuthMethod::Oidc), SESSION_IDLE_TIMEOUT);
+        assert_eq!(idle_timeout(AuthMethod::Password), SESSION_IDLE_TIMEOUT);
+        assert_eq!(
+            idle_timeout(AuthMethod::Desktop),
+            DESKTOP_SESSION_IDLE_TIMEOUT
+        );
     }
 }

@@ -14,39 +14,54 @@ pub fn run() {
         // Restores the main window's size, position and maximized state on launch.
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(|app| {
-            // Built programmatically (not via tauri.conf.json) so on_navigation
-            // can send external links to the system browser instead of
-            // navigating the app's own window away, with no way back.
-            tauri::WebviewWindowBuilder::new(
-                app,
-                "main",
-                tauri::WebviewUrl::App("index.html".into()),
-            )
-            .title("WyrmRSS")
-            .inner_size(1200.0, 800.0)
-            .min_inner_size(800.0, 600.0)
-            .resizable(true)
-            .fullscreen(false)
-            .on_navigation(|url| {
-                // Also covers nested frames: the /youtube-embed proxy iframe,
-                // and the real youtube.com iframe nested inside that.
-                let is_internal = url.scheme() == "tauri"
-                    || url.host_str() == Some("tauri.localhost")
-                    || url.host_str() == Some("127.0.0.1")
-                    || (url.host_str() == Some("www.youtube.com")
-                        && url.path().starts_with("/embed/"))
-                    || (cfg!(debug_assertions) && url.host_str() == Some("localhost"));
-                if !is_internal {
-                    let _ = tauri_plugin_opener::open_url(url.as_str(), None::<&str>);
-                }
-                is_internal
-            })
-            .build()?;
-
             let app_handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
-                if let Err(err) = backend::start_backend(&app_handle).await {
-                    error!("failed to start embedded backend: {err}");
+                match backend::start_backend(&app_handle).await {
+                    Ok(server_info) => {
+                        let signin = format!(
+                            "{}/desktop-signin?token={}",
+                            server_info.base_url, server_info.launch_token
+                        );
+
+                        let url = match tauri::Url::parse(&signin) {
+                            Ok(url) => url,
+                            Err(err) => return error!("invalid sign-in URL: {err}"),
+                        };
+
+                        // Built programmatically (not via tauri.conf.json) so on_navigation
+                        // can send external links to the system browser instead of
+                        // navigating the app's own window away, with no way back.
+                        if let Err(err) = tauri::WebviewWindowBuilder::new(
+                            &app_handle,
+                            "main",
+                            tauri::WebviewUrl::External(url),
+                        )
+                        .title("WyrmRSS")
+                        .inner_size(1200.0, 800.0)
+                        .min_inner_size(800.0, 600.0)
+                        .resizable(true)
+                        .fullscreen(false)
+                        .on_navigation(|url| {
+                            // Also covers nested frames: the /youtube-embed proxy iframe,
+                            // and the real youtube.com iframe nested inside that.
+                            let is_internal = url.host_str() == Some("127.0.0.1")
+                                || (url.host_str() == Some("www.youtube.com")
+                                    && url.path().starts_with("/embed/"))
+                                || (cfg!(debug_assertions) && url.host_str() == Some("localhost"));
+                            if !is_internal {
+                                let _ = tauri_plugin_opener::open_url(url.as_str(), None::<&str>);
+                            }
+                            is_internal
+                        })
+                        .build()
+                        {
+                            error!("failed to open main window: {err}");
+                        };
+                    }
+                    Err(err) => {
+                        error!("failed to start embedded backend: {err}");
+                        app_handle.exit(1);
+                    }
                 }
             });
 
@@ -63,7 +78,6 @@ pub fn run() {
 
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![backend::server_info])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
         .run(|_app_handle, event| {

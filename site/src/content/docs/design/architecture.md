@@ -26,7 +26,7 @@ has one job, and code only calls into the layers below it:
 | `api/api` | Handlers for reads (`GET`). |
 | `api/crud` | Handlers for writes (`POST`, `PATCH`, `PUT`, `DELETE`). |
 | `api/utils` | `WyrmContext`, the state every handler gets, plus shared response types. |
-| `auth` | Password and OIDC sign-in, sessions, CSRF checks, the desktop key, the setup token, and the middleware that protects routes. |
+| `auth` | Password and OIDC sign-in, sessions, CSRF checks, the setup token, and the middleware that protects routes. |
 | `database` | Diesel models, queries and migrations. The only crate that uses Diesel. |
 | `rss` | Fetching, parsing and discovering feeds, OPML, icons, filters, RSSHub URLs, and the background `FeedWorker`. |
 | `webhook` | Builds Discord, Slack and custom webhook payloads. |
@@ -121,9 +121,10 @@ own Cargo workspace.
 
 The desktop app starts the same backend on a port the OS picks,
 with a SQLite file in the app's data directory. It runs the same
-`FeedWorker` and scheduled tasks. The desktop app has a single user, so instead
-of a session it generates a random desktop key on each launch, and requests
-with that key act as the admin.
+`FeedWorker` and scheduled tasks, and also serves the frontend. The desktop app
+has a single user, so on each launch it generates a random token and opens the
+window at `/desktop-signin`, which signs you in as the admin with a normal
+session cookie.
 
 ## Shared types
 

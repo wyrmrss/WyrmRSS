@@ -6,7 +6,6 @@ import { fetchWithAuth } from "../utils/auth";
 import { json, noContent } from "../utils/response";
 
 /** Public, readable before sign-in. Some fields are hidden until signed in. */
-// fetchWithAuth so the desktop key is sent, which counts as signed in.
 export const getLocalInstance = (): Promise<LocalInstanceResponse> =>
   fetchWithAuth(ENDPOINTS.instance.get()).then(json<LocalInstanceResponse>);
 

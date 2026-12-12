@@ -119,6 +119,15 @@ impl Session {
         .await?;
         Ok(())
     }
+
+    /// Deletes all the user's sessions.
+    pub async fn delete_all_for_user(pool: &DatabasePool, user_id: UserId) -> WyrmResult<()> {
+        let mut conn = pool.get().await?;
+        diesel::delete(sessions::table.filter(sessions::user_id.eq(user_id)))
+            .execute(&mut conn)
+            .await?;
+        Ok(())
+    }
 }
 
 #[derive(Insertable)]
