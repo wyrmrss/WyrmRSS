@@ -6,6 +6,7 @@ COPY . .
 RUN pnpm run build
 
 FROM nginxinc/nginx-unprivileged:alpine AS runtime
+LABEL org.opencontainers.image.source="https://github.com/wyrmrss/WyrmRSS"
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 

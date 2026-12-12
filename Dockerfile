@@ -13,6 +13,7 @@ COPY . .
 RUN cargo build --release -p wyrm_server
 
 FROM debian:bookworm-slim AS runtime
+LABEL org.opencontainers.image.source="https://github.com/wyrmrss/WyrmRSS"
 RUN apt-get update \
   && apt-get install -y --no-install-recommends libpq5 ca-certificates \
   && rm -rf /var/lib/apt/lists/* \
