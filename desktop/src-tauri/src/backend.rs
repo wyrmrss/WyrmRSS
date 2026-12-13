@@ -12,7 +12,7 @@ use std::{
     path::PathBuf,
     sync::{Arc, RwLock},
 };
-use tracing::info;
+use tracing::{info, warn};
 use wyrm_auth::Auth;
 use wyrm_rss::{
     scheduled_tasks,
@@ -54,6 +54,17 @@ pub async fn shutdown() {}
 /// `-shm` sidecars next to it.
 const DATABASE_FILE: &str = "wyrm.db";
 
+/// Fixed so localStorage, which is kept per origin, survives restarts.
+const DEFAULT_PORT: u16 = 47100;
+
+/// `WYRM_PORT` if it's set to a valid port, otherwise [`DEFAULT_PORT`].
+fn preferred_port() -> u16 {
+    std::env::var("WYRM_PORT")
+        .ok()
+        .and_then(|port| port.parse().ok())
+        .unwrap_or(DEFAULT_PORT)
+}
+
 pub async fn start_backend(app: &tauri::AppHandle) -> WyrmDesktopResult<ServerInfo> {
     use tauri::Manager;
 
@@ -70,7 +81,7 @@ pub async fn start_backend(app: &tauri::AppHandle) -> WyrmDesktopResult<ServerIn
         .map_err(|e| WyrmDesktopError::ResourceDir(e.to_string()))?
         .join("dist");
 
-    let info = bootstrap(data_dir, frontend_dir).await?;
+    let info = bootstrap(data_dir, frontend_dir, preferred_port()).await?;
 
     Ok(info)
 }
@@ -79,7 +90,12 @@ pub async fn start_backend(app: &tauri::AppHandle) -> WyrmDesktopResult<ServerIn
 /// starts the actix backend, returning how to reach it. Kept independent of
 /// `AppHandle` so it can be exercised directly (e.g. from tests) without a
 /// GUI/display. `frontend_dir` is the built frontend actix serves at `/`.
-pub async fn bootstrap(data_dir: PathBuf, frontend_dir: PathBuf) -> WyrmDesktopResult<ServerInfo> {
+/// `port` 0 lets the OS pick one.
+pub async fn bootstrap(
+    data_dir: PathBuf,
+    frontend_dir: PathBuf,
+    port: u16,
+) -> WyrmDesktopResult<ServerInfo> {
     std::fs::create_dir_all(&data_dir)?;
 
     // Signs the window in as the admin (user 1) through /desktop-signin.
@@ -130,7 +146,15 @@ pub async fn bootstrap(data_dir: PathBuf, frontend_dir: PathBuf) -> WyrmDesktopR
     });
 
     info!("Starting up embedded HTTP server");
-    let listener = TcpListener::bind((startup_conf.bind, 0))?;
+    let listener = match TcpListener::bind((startup_conf.bind, port)) {
+        Ok(listener) => listener,
+        Err(err) => {
+            warn!(
+                "port {port} is unavailable ({err}), using a random port, so settings saved in the browser won't load"
+            );
+            TcpListener::bind((startup_conf.bind, 0))?
+        }
+    };
     let port = listener.local_addr()?.port();
 
     startup_conf.public_url = format!("http://127.0.0.1:{port}");
@@ -195,7 +219,7 @@ pub(crate) async fn start_test_backend() -> (ServerInfo, PathBuf) {
     let frontend_dir = data_dir.join("dist");
     std::fs::create_dir_all(&frontend_dir).expect("should create frontend dir");
 
-    let info = bootstrap(data_dir.clone(), frontend_dir)
+    let info = bootstrap(data_dir.clone(), frontend_dir, 0)
         .await
         .expect("bootstrap should succeed");
     (info, data_dir)
