@@ -41,6 +41,16 @@ sudo pacman -S gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugl
 
 :::
 
+:::note
+If videos on Linux glitch when you skip ahead, start Wyrm with the OpenH264
+decoder preferred:
+
+```bash
+GST_PLUGIN_FEATURE_RANK=openh264dec:300 wyrmrss
+```
+
+:::
+
 ## Unsigned builds
 
 These builds aren't code-signed yet, so your OS will warn before opening them:
