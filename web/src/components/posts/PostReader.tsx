@@ -8,7 +8,6 @@ import { useArchivePost, useUnarchivePost, useSetPostRead, useSetPostBookmarked 
 import { useSettings } from "../../hooks/useSettings";
 import { useShortcutHandler } from "../../hooks/useShortcuts";
 import { useWideImages } from "../../hooks/useWideImages";
-import { ENDPOINTS } from "../../utils/api";
 import { extractYouTubeId, formatDateTime } from "../../utils/utils";
 import { extractHlsVideo } from "../../utils/hls";
 import { marksReadOnOpen } from "../../utils/readMode";
@@ -166,25 +165,7 @@ export function PostReader({ postId, onClose, width }: Props) {
           </div>
           {youtubeId && (
             <div className="post-reader-youtube">
-              {isTauri() ? (
-                // The WebKit-based webviews (macOS, Linux) serve the app from a
-                // custom tauri:// scheme with no valid HTTP referer, which fails
-                // YouTube's embed domain check ("Error 153") no matter what
-                // origin is passed to the player. Loading the iframe from a page
-                // served by our own embedded backend instead works around it.
-                //
-                // https://github.com/tauri-apps/tauri/issues/14422
-                <iframe
-                  src={ENDPOINTS.desktop.youtubeEmbed(youtubeId)}
-                  width="100%"
-                  height="390"
-                  style={{ border: "none" }}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                />
-              ) : (
-                <YouTube videoId={youtubeId} opts={{ width: "100%" }} />
-              )}
+              <YouTube videoId={youtubeId} opts={{ width: "100%" }} />
             </div>
           )}
           {video && <HlsVideo src={video.src} poster={video.poster} />}

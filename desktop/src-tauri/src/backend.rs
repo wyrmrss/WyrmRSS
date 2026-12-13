@@ -1,7 +1,6 @@
 use crate::{
     auth::{self},
     error::{WyrmDesktopError, WyrmDesktopResult},
-    youtube::youtube_embed,
 };
 use actix_files::{Files, NamedFile};
 use actix_web::{App, HttpServer, middleware::DefaultHeaders, web};
@@ -33,7 +32,7 @@ const FRONTEND_CSP: &str = "default-src 'self'; \
     media-src 'self' https: http: blob:; \
     connect-src 'self' https:; \
     worker-src 'self' blob:; \
-    frame-src 'self' www.youtube.com; \
+    frame-src www.youtube.com; \
     object-src 'none'; \
     base-uri 'self'; \
     form-action 'self'; \
@@ -146,7 +145,6 @@ pub async fn bootstrap(data_dir: PathBuf, frontend_dir: PathBuf) -> WyrmDesktopR
             .app_data(auth.clone())
             .app_data(launch_token.clone())
             .route("/desktop-signin", web::get().to(auth::sign_in))
-            .route("/youtube-embed", web::get().to(youtube_embed))
             .configure(api_routes::config);
 
         // Serve the frontend.

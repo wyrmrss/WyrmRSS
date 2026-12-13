@@ -108,11 +108,6 @@ export const ENDPOINTS = {
     detach: (feedId: FeedId, webhookId: WebhookId) =>
       `${API_BASE}/feeds/${feedId}/webhooks/${webhookId}`,
   },
-  // Desktop only, unauthenticated, and deliberately not under /api/v1 -- see
-  // the matching route in desktop/src-tauri/src/backend.rs.
-  desktop: {
-    youtubeEmbed: (videoId: string) => `/youtube-embed?v=${encodeURIComponent(videoId)}`,
-  },
 } as const;
 
 // Wyrm's nginx, or any proxy in front of it, answers with these when the backend is down.

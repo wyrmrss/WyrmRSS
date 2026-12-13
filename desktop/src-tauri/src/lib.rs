@@ -1,7 +1,6 @@
 mod auth;
 mod backend;
 mod error;
-mod youtube;
 
 use tracing::error;
 
@@ -42,9 +41,10 @@ pub fn run() {
                         .resizable(true)
                         .fullscreen(false)
                         .on_navigation(|url| {
-                            // Also covers nested frames: the /youtube-embed proxy iframe,
-                            // and the real youtube.com iframe nested inside that.
+                            // Also covers nested frames: the YouTube player and its blank helper
+                            // frames.
                             let is_internal = url.host_str() == Some("127.0.0.1")
+                                || matches!(url.as_str(), "about:blank" | "about:srcdoc")
                                 || (url.host_str() == Some("www.youtube.com")
                                     && url.path().starts_with("/embed/"))
                                 || (cfg!(debug_assertions) && url.host_str() == Some("localhost"));
