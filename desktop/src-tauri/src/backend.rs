@@ -4,7 +4,7 @@ use crate::{
     youtube::youtube_embed,
 };
 use actix_files::{Files, NamedFile};
-use actix_web::{App, HttpServer, web};
+use actix_web::{App, HttpServer, middleware::DefaultHeaders, web};
 use api_utils::context::WyrmContext;
 use database::models::instance::LocalInstance;
 use rand::{RngExt, distr::Alphanumeric};
@@ -23,6 +23,21 @@ use wyrm_utils::{
     config::WyrmStartupConfig,
     error::{DatabaseError, HttpServerError},
 };
+
+/// Content Security Policy for the frontend.
+/// Keep in sync with web/nginx.conf.
+const FRONTEND_CSP: &str = "default-src 'self'; \
+    script-src 'self' www.youtube.com https://s.ytimg.com; \
+    style-src 'self'; \
+    img-src 'self' https: http: data:; \
+    media-src 'self' https: http: blob:; \
+    connect-src 'self' https:; \
+    worker-src 'self' blob:; \
+    frame-src 'self' www.youtube.com; \
+    object-src 'none'; \
+    base-uri 'self'; \
+    form-action 'self'; \
+    frame-ancestors 'none'";
 
 /// How to reach the embedded backend and sign the window in.
 pub struct ServerInfo {
@@ -138,10 +153,16 @@ pub async fn bootstrap(data_dir: PathBuf, frontend_dir: PathBuf) -> WyrmDesktopR
         // Registered after the API routes so `/` doesn't catch `/api`.
         let index = frontend_dir.join("index.html");
         app.service(
-            Files::new("/", &frontend_dir)
-                .index_file("index.html")
-                // Paths that aren't files are client-side routes like /settings.
-                .default_handler(web::to(move || std::future::ready(NamedFile::open(&index)))),
+            web::scope("")
+                .wrap(DefaultHeaders::new().add(("Content-Security-Policy", FRONTEND_CSP)))
+                .service(
+                    Files::new("/", &frontend_dir)
+                        .index_file("index.html")
+                        // Paths that aren't files are client-side routes like /settings.
+                        .default_handler(web::to(move || {
+                            std::future::ready(NamedFile::open(&index))
+                        })),
+                ),
         )
     })
     .listen(listener)
