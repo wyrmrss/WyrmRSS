@@ -7,7 +7,6 @@ export type OidcSignup = {
  */
 username: string, 
 /**
- * Lets the user sign in with a password when the provider is down, if password login is
- * allowed.
+ * Optional sign-in fallback when password login is allowed.
  */
-password: string, };
+password: string | null, };

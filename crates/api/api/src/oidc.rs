@@ -211,7 +211,7 @@ async fn signup(
     ctx: &WyrmContext,
     subject: String,
     username: String,
-    password_hash: String,
+    password_hash: Option<String>,
 ) -> WyrmResult<Authenticated> {
     if ctx.local_instance.read()?.registration_mode == RegistrationMode::Closed {
         return Err(WyrmError::Auth(RegistrationClosed));

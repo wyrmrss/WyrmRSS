@@ -32,9 +32,8 @@ pub struct OidcSignup {
     /// Asked for because providers don't have to send a username, and theirs can change or
     /// clash with an existing one.
     username: String,
-    /// Lets the user sign in with a password when the provider is down, if password login is
-    /// allowed.
-    password: String,
+    /// Optional sign-in fallback when password login is allowed.
+    password: Option<String>,
 }
 
 /// Starts an OIDC sign-up. The callback creates the user once the provider confirms who they are.
@@ -68,9 +67,13 @@ pub async fn register(
         return Err(WyrmError::Auth(UsernameTaken));
     }
 
-    validate_password(&data.password)?;
-
-    let password_hash = hash_password(data.password).await?;
+    let password_hash = match data.password {
+        Some(password) => {
+            validate_password(&password)?;
+            Some(hash_password(password).await?)
+        }
+        None => None,
+    };
 
     let intent = OidcIntent::SignUp {
         username,

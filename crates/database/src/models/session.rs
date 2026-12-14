@@ -282,7 +282,7 @@ mod tests {
             pool,
             LocalUserInsertForm {
                 username: unique_token_hash(label).replace('-', "_"),
-                password_hash: "hash".into(),
+                password_hash: Some("hash".into()),
                 oidc_subject: None,
             },
         )

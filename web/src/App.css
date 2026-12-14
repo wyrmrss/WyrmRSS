@@ -717,9 +717,15 @@ body.reader-resizing {
   font-size: 0.72rem;
   border-radius: 4px;
   border: 1px solid transparent;
+  background: var(--btn-bg);
+  color: var(--btn-text);
   cursor: pointer;
   font-family: var(--sans);
   transition: opacity 0.15s;
+
+  &:hover:not(:disabled) {
+    background: var(--btn-bg-hover);
+  }
 
   &:disabled {
     opacity: 0.5;
@@ -732,6 +738,7 @@ body.reader-resizing {
   color: var(--accent-contrast, #fff);
 
   &:hover:not(:disabled) {
+    background: var(--accent);
     opacity: 0.85;
   }
 }
@@ -2025,6 +2032,13 @@ body.reader-resizing {
   a.btn {
     text-align: center;
     text-decoration: none;
+  }
+
+  /* The sign-in and sign-up forms inside the card, laid out like the card. */
+  .auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
   h2 {

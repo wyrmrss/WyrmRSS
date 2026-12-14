@@ -53,7 +53,7 @@ pub enum OidcIntent {
     SignUp {
         username: String,
         /// Hash of the password from the sign-up form.
-        password_hash: String,
+        password_hash: Option<String>,
     },
 }
 
@@ -498,7 +498,7 @@ mod tests {
         let cookie = oidc.seal_login(&PendingLogin {
             intent: OidcIntent::SignUp {
                 username: "alice".into(),
-                password_hash: "hash".into(),
+                password_hash: Some("hash".into()),
             },
             ..pending_login(in_ten_minutes())
         });
@@ -514,7 +514,7 @@ mod tests {
             panic!("intent should still be sign-up");
         };
         assert_eq!(username, "alice");
-        assert_eq!(password_hash, "hash");
+        assert_eq!(password_hash, Some("hash".into()));
     }
 
     #[test]

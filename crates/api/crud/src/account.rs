@@ -84,7 +84,7 @@ pub async fn register(
 
     let form = LocalUserInsertForm {
         username,
-        password_hash,
+        password_hash: Some(password_hash),
         oidc_subject: None,
     };
 

@@ -59,9 +59,9 @@ password login** in the instance settings.
   everyone who needs access first.
 - Anyone signed in with a password is sent back to the sign-in screen.
 - If sign-up is open, new users sign up with **Sign up with OpenID Connect**.
-  They pick a username and password, then sign in with their identity provider.
-  Their account is created once that succeeds. The password only works if you
-  turn password login back on.
+  They pick a username and an optional password, then sign in with the
+  identity provider. Their account is created once that succeeds. The password
+  is a sign-in fallback and only works if you turn password login back on.
 
 The setting only applies while OIDC is configured. If you lock yourself out,
 for example because your provider is down, remove the OIDC settings and restart

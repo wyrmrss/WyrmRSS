@@ -19,7 +19,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       return "Sign-in failed. Check that your account is allowed, then try again.";
     }
     if (callbackError === "oidc_unavailable") {
-      return "The identity provider is unavailable. Try again later.";
+      return "The identity provider is unavailable.";
     }
     if (callbackError === "oidc_not_linked") {
       return "No account is linked to this identity. Sign in with your password and link it from your account settings.";
