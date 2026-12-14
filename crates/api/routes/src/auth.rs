@@ -16,5 +16,9 @@ pub fn public_config(cfg: &mut web::ServiceConfig) {
 
     #[cfg(feature = "oidc")]
     cfg.route("/auth/oidc/login", web::get().to(oidc::login))
-        .route("/auth/oidc/callback", web::get().to(oidc::callback));
+        .route("/auth/oidc/callback", web::get().to(oidc::callback))
+        .route(
+            "/auth/oidc/register",
+            web::post().to(api_crud::oidc::register),
+        );
 }

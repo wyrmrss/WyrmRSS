@@ -9,12 +9,12 @@ OIDC lets you sign in with your identity provider, next to username and
 password. It's disabled by default.
 
 OIDC signs you in to the Wyrm account your identity is linked to. You can link
-it when you set up the instance or sign up, or later from the **Account**
-section of **Settings**. An identity that isn't linked to an account can't sign
-in.
+it when you set up the instance, when you create your account with **Sign up
+with OpenID Connect**, or later from the **Account** section of **Settings**.
+An identity that isn't linked to an account can't sign in.
 
-Set `oidc_allowed_subjects` to restrict sign-in to specific provider subject
-identifiers (`sub` claims).
+Set `oidc_allowed_subjects` to restrict sign-in and sign-up to specific provider
+subject identifiers (`sub` claims).
 
 1. In your identity provider (Authentik, Authelia, Keycloak, etc.), create an
    OIDC client for Wyrm that uses the authorization code flow with PKCE (S256).
@@ -58,9 +58,10 @@ password login** in the instance settings.
   back on. **Users** in **Settings** shows how each account signs in, so link
   everyone who needs access first.
 - Anyone signed in with a password is sent back to the sign-in screen.
-- If sign-up is open, new users sign up with **Sign up and link OpenID
-  Connect**. They pick a username and password, then link their identity. The
-  password only works if you turn password login back on.
+- If sign-up is open, new users sign up with **Sign up with OpenID Connect**.
+  They pick a username and password, then sign in with their identity provider.
+  Their account is created once that succeeds. The password only works if you
+  turn password login back on.
 
 The setting only applies while OIDC is configured. If you lock yourself out,
 for example because your provider is down, remove the OIDC settings and restart

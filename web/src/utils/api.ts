@@ -26,6 +26,7 @@ export const ENDPOINTS = {
     login: () => `${API_BASE}/auth/login`,
     register: () => `${API_BASE}/auth/register`,
     oidcLogin: () => `${API_BASE}/auth/oidc/login`,
+    oidcRegister: () => `${API_BASE}/auth/oidc/register`,
     logout: () => `${API_BASE}/auth/logout`,
   },
   instance: {

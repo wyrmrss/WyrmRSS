@@ -15,10 +15,11 @@ The desktop app has no accounts. It signs you in automatically.
 ## Sign-up
 
 By default, only the admin can sign in. Admins can open sign-up under
-**Instance** in **Settings**, which lets anyone who can reach the instance
-create an account with **Sign up** on the sign-in screen. New accounts aren't
-admins. If [password login is turned off](/configuration/oidc/#turn-off-password-login),
-new users can only sign up through **Sign up and link OpenID Connect**.
+**Instance** in **Settings**. Then anyone who can reach the instance can create
+an account from the sign-in screen, with **Sign up** or, if
+[OIDC](/configuration/oidc/) is configured, **Sign up with OpenID Connect**. New
+accounts aren't admins. If [password login is turned off](/configuration/oidc/#turn-off-password-login),
+only **Sign up with OpenID Connect** is available.
 
 If you open sign-up, consider keeping
 [private addresses](/configuration/runtime-settings/#private-addresses) blocked.

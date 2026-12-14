@@ -21,7 +21,7 @@ wyrm-rss = { path = "../../rss", default-features = false }
 wyrm_webhook = { path = "../../webhook", default-features = false }
 
 [features]
-default = ["postgres"]
+default = ["postgres", "oidc"]
 postgres = [
   "database/postgres",
   "api_utils/postgres",
@@ -36,6 +36,7 @@ sqlite = [
   "wyrm-rss/sqlite",
   "wyrm_webhook/sqlite",
 ]
+oidc = ["wyrm_auth/oidc"]
 
 [dev-dependencies]
 serde_json = { workspace = true }

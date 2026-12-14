@@ -6,13 +6,22 @@ use actix_web::{
 };
 use api_utils::context::WyrmContext;
 use database::models::{
-    local_user::{LocalUser, LocalUserUpdateForm},
+    instance::RegistrationMode,
+    local_user::{LocalUser, LocalUserInsertForm, LocalUserUpdateForm},
     session::AuthMethod,
 };
 use serde::Deserialize;
-use wyrm_auth::{Auth, oidc::CompletedLogin, session::Authenticated};
+use wyrm_auth::{
+    Auth,
+    oidc::{CompletedLogin, OidcIntent},
+    session::{Authenticated, SessionManager},
+};
 use wyrm_utils::{
-    error::{AuthError, DatabaseError, WyrmError},
+    error::{
+        AuthError::{self, RegistrationClosed, UsernameTaken},
+        DatabaseError::UniqueViolation,
+        WyrmError,
+    },
     result::WyrmResult,
 };
 
@@ -46,7 +55,13 @@ pub async fn login(
             .finish());
     }
 
-    let (location, cookie) = match oidc.begin_login(return_to, link).await {
+    let intent = if link {
+        OidcIntent::Link
+    } else {
+        OidcIntent::SignIn
+    };
+
+    let (location, cookie) = match oidc.begin_login(return_to, intent).await {
         Ok((url, cookie)) => (url.to_string(), Some(cookie)),
         Err(error) => {
             tracing::warn!(%error, "OIDC login could not start");
@@ -66,7 +81,7 @@ pub async fn login(
     Ok(response.finish())
 }
 
-/// A GET that creates a session: the provider redirects the browser here.
+/// A GET that can create a user or a session: the provider redirects the browser here.
 pub async fn callback(
     req: HttpRequest,
     query: Query<OidcCallbackQuery>,
@@ -81,7 +96,7 @@ pub async fn callback(
         .insert_header((header::REFERRER_POLICY, "no-referrer"))
         .cookie(oidc.clear_login_cookie());
 
-    match sign_in(&req, query.into_inner(), &auth, &ctx).await {
+    match handle_callback(&req, query.into_inner(), &auth, &ctx).await {
         Ok((return_to, authenticated)) => {
             response.insert_header((header::LOCATION, return_to));
 
@@ -89,15 +104,18 @@ pub async fn callback(
         }
         Err(error) => {
             tracing::warn!(%error, "OIDC login failed");
+
             let location = match error {
-                WyrmError::Database(DatabaseError::UniqueViolation(_)) => {
+                WyrmError::Auth(AuthError::OidcSubjectAlreadyLinked(_)) => {
                     "/?auth_error=oidc_already_linked"
                 }
+                WyrmError::Auth(AuthError::UsernameTaken) => "/?auth_error=username_taken",
                 WyrmError::Auth(AuthError::OidcSubjectNotLinked(_)) => {
                     "/?auth_error=oidc_not_linked"
                 }
                 _ => "/?auth_error=oidc",
             };
+
             response.insert_header((header::LOCATION, location));
         }
     }
@@ -105,9 +123,9 @@ pub async fn callback(
     Ok(response.finish())
 }
 
-/// Verifies the callback with the provider, then links the identity to the signed-in user or
-/// starts a session for the user it's linked to.
-async fn sign_in(
+/// Verifies the callback with the provider, then signs in, links or signs up, depending on
+/// what the login was started for.
+async fn handle_callback(
     req: &HttpRequest,
     query: OidcCallbackQuery,
     auth: &Auth,
@@ -124,51 +142,101 @@ async fn sign_in(
     let CompletedLogin {
         return_to,
         subject,
-        link,
+        intent,
     } = auth.oidc()?.complete_login(req, &state, &code).await?;
 
     let sessions = auth.sessions();
 
-    if link {
-        // Keeps the current session, so the user stays signed in.
-        let authenticated = sessions
-            .authenticate(&ctx.db_pool, req)
-            .await?
-            .ok_or_else(|| AuthError::LoginFailed("OIDC: link requires a signed-in user".into()))?;
+    let authenticated = match intent {
+        OidcIntent::SignIn => signin(sessions, ctx, subject).await?,
+        OidcIntent::Link => link(req, sessions, ctx, subject).await?,
+        OidcIntent::SignUp {
+            username,
+            password_hash,
+        } => signup(sessions, ctx, subject, username, password_hash).await?,
+    };
 
-        let form = LocalUserUpdateForm {
-            username: None,
-            password_hash: None,
-            oidc_subject: Some(subject),
-            fever_api_key_hash: None,
-        };
+    Ok((return_to, authenticated))
+}
 
-        let mut conn = ctx.db_pool.get().await?;
-        let user = LocalUser::update(&mut conn, authenticated.user.id, form).await?;
-
-        // Sign-up's password session is blocked while password login is off. The user just
-        // signed in at the provider, so replace it with an OIDC session.
-        let allow_password_login = ctx.local_instance.read()?.allow_password_login;
-        let authenticated =
-            if auth.session_allowed(&authenticated.user.sign_in, allow_password_login) {
-                authenticated
-            } else {
-                sessions.revoke(&ctx.db_pool, req).await?;
-                sessions
-                    .create(&ctx.db_pool, user, AuthMethod::Oidc)
-                    .await?
-            };
-
-        return Ok((return_to, authenticated));
-    }
-
+/// Starts a session for the user linked to `subject`.
+async fn signin(
+    sessions: &SessionManager,
+    ctx: &WyrmContext,
+    subject: String,
+) -> WyrmResult<Authenticated> {
     let user = LocalUser::get_by_oidc_subject(&ctx.db_pool, &subject)
         .await?
         .ok_or_else(|| AuthError::OidcSubjectNotLinked(subject.clone()))?;
 
-    let authenticated = sessions
-        .create(&ctx.db_pool, user, AuthMethod::Oidc)
-        .await?;
+    sessions.create(&ctx.db_pool, user, AuthMethod::Oidc).await
+}
 
-    Ok((return_to, authenticated))
+/// Links `subject` to the signed-in user.
+async fn link(
+    req: &HttpRequest,
+    sessions: &SessionManager,
+    ctx: &WyrmContext,
+    subject: String,
+) -> WyrmResult<Authenticated> {
+    let authenticated = sessions
+        .authenticate(&ctx.db_pool, req)
+        .await?
+        .ok_or_else(|| AuthError::LoginFailed("OIDC: link requires a signed-in user".into()))?;
+
+    let form = LocalUserUpdateForm {
+        username: None,
+        password_hash: None,
+        oidc_subject: Some(subject.clone()),
+        fever_api_key_hash: None,
+    };
+
+    let mut conn = ctx.db_pool.get().await?;
+    LocalUser::update(&mut conn, authenticated.user.id, form)
+        .await
+        .map_err(|e| match e {
+            // oidc_subject is the only unique column this update changes.
+            WyrmError::Database(UniqueViolation(_)) => {
+                AuthError::OidcSubjectAlreadyLinked(subject).into()
+            }
+            e => e,
+        })?;
+
+    Ok(authenticated)
+}
+
+/// Creates a user linked to `subject` and starts a session for it.
+async fn signup(
+    sessions: &SessionManager,
+    ctx: &WyrmContext,
+    subject: String,
+    username: String,
+    password_hash: String,
+) -> WyrmResult<Authenticated> {
+    if ctx.local_instance.read()?.registration_mode == RegistrationMode::Closed {
+        return Err(WyrmError::Auth(RegistrationClosed));
+    }
+
+    // Checked first so a unique violation on insert can only mean the username is taken.
+    if LocalUser::get_by_oidc_subject(&ctx.db_pool, &subject)
+        .await?
+        .is_some()
+    {
+        return Err(AuthError::OidcSubjectAlreadyLinked(subject).into());
+    }
+
+    let form = LocalUserInsertForm {
+        username,
+        password_hash,
+        oidc_subject: Some(subject),
+    };
+
+    let user = LocalUser::create(&ctx.db_pool, form)
+        .await
+        .map_err(|e| match e {
+            WyrmError::Database(UniqueViolation(_)) => WyrmError::Auth(UsernameTaken),
+            e => e,
+        })?;
+
+    sessions.create(&ctx.db_pool, user, AuthMethod::Oidc).await
 }

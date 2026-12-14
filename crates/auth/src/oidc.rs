@@ -42,13 +42,28 @@ type ProviderClient = CoreClient<
     EndpointMaybeSet, // userinfo
 >;
 
+/// What the callback does once the provider confirms who the user is.
+#[derive(Deserialize, Serialize)]
+pub enum OidcIntent {
+    /// Start a session for the user linked to the subject.
+    SignIn,
+    /// Link the subject to the signed-in user.
+    Link,
+    /// Create a user linked to the subject and start a session for it.
+    SignUp {
+        username: String,
+        /// Hash of the password from the sign-up form.
+        password_hash: String,
+    },
+}
+
 /// What a finished OIDC login hands back to the callback.
 pub struct CompletedLogin {
     pub return_to: String,
     /// The provider's `sub` claim for this user.
     pub subject: String,
-    /// Started as a link: attach `subject` to the signed-in user.
-    pub link: bool,
+    /// What the login was started for.
+    pub intent: OidcIntent,
 }
 
 /// OIDC sign-in: verifies who the user is at the provider; never creates sessions.
@@ -148,11 +163,11 @@ impl Oidc {
     }
 
     /// Starts a login: returns the provider URL to redirect to and the sealed login cookie.
-    /// With `link`, the callback links the identity to the signed-in user instead.
+    /// The cookie carries `intent` to the callback.
     pub async fn begin_login(
         &self,
         return_to: Option<String>,
-        link: bool,
+        intent: OidcIntent,
     ) -> WyrmResult<(Url, Cookie<'static>)> {
         let client = self.client().await?;
 
@@ -175,7 +190,7 @@ impl Oidc {
             return_to: return_to
                 .filter(|path| path.len() <= RETURN_PATH_LIMIT && local_path(path))
                 .unwrap_or_else(|| "/".into()),
-            link,
+            intent,
         };
 
         Ok((url, self.seal_login(&pending)))
@@ -214,7 +229,7 @@ impl Oidc {
     }
 
     /// Finishes a login: verifies the callback against the login cookie, returns the return_to
-    /// path and the user's subject.
+    /// path, the user's subject and the login's intent.
     pub async fn complete_login(
         &self,
         req: &HttpRequest,
@@ -263,7 +278,7 @@ impl Oidc {
         Ok(CompletedLogin {
             return_to: pending.return_to,
             subject: subject.to_owned(),
-            link: pending.link,
+            intent: pending.intent,
         })
     }
 
@@ -306,8 +321,8 @@ struct PendingLogin {
     verifier: PkceCodeVerifier,
     expires_at: i64,
     return_to: String,
-    /// Link the identity to the signed-in user rather than sign in with it.
-    link: bool,
+    /// What the login was started for.
+    intent: OidcIntent,
 }
 
 pub(crate) fn invalid_config(message: impl Display) -> WyrmError {
@@ -396,7 +411,7 @@ mod tests {
             verifier: PkceCodeVerifier::new("verifier".into()),
             expires_at,
             return_to: "/feeds".into(),
-            link: false,
+            intent: OidcIntent::SignIn,
         }
     }
 
@@ -475,6 +490,31 @@ mod tests {
             .open_login(cookie, "state")
             .expect("valid login cookie");
         assert_eq!(pending.return_to, "/feeds");
+    }
+
+    #[test]
+    fn login_cookie_carries_sign_up_details() {
+        let oidc = oidc();
+        let cookie = oidc.seal_login(&PendingLogin {
+            intent: OidcIntent::SignUp {
+                username: "alice".into(),
+                password_hash: "hash".into(),
+            },
+            ..pending_login(in_ten_minutes())
+        });
+
+        let pending = oidc
+            .open_login(cookie, "state")
+            .expect("valid login cookie");
+        let OidcIntent::SignUp {
+            username,
+            password_hash,
+        } = pending.intent
+        else {
+            panic!("intent should still be sign-up");
+        };
+        assert_eq!(username, "alice");
+        assert_eq!(password_hash, "hash");
     }
 
     #[test]

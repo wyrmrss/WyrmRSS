@@ -25,10 +25,14 @@ pub enum AuthError {
     InvalidCredentials,
     #[error("no user linked to OIDC subject {0}")]
     OidcSubjectNotLinked(String),
+    #[error("OIDC subject {0} is already linked to a user")]
+    OidcSubjectAlreadyLinked(String),
     #[error("operation requires admin privileges")]
     AdminRequired,
     #[error("account registration is closed")]
     RegistrationClosed,
+    #[error("username is already taken")]
+    UsernameTaken,
     #[error("recent sign-in required")]
     RecentSignInRequired,
 }
@@ -185,6 +189,9 @@ impl WyrmError {
             Self::Auth(AuthError::RegistrationClosed) => {
                 (StatusCode::FORBIDDEN, "account registration is closed")
             }
+            Self::Auth(AuthError::UsernameTaken) => {
+                (StatusCode::CONFLICT, "username is already taken")
+            }
             Self::Auth(AuthError::AdminRequired) => {
                 (StatusCode::FORBIDDEN, "operation requires admin privileges")
             }
@@ -204,6 +211,10 @@ impl WyrmError {
             Self::Auth(AuthError::OidcSubjectNotLinked(_)) => (
                 StatusCode::UNAUTHORIZED,
                 "no account is linked to this identity",
+            ),
+            Self::Auth(AuthError::OidcSubjectAlreadyLinked(_)) => (
+                StatusCode::CONFLICT,
+                "this identity is already linked to an account",
             ),
             Self::Auth(AuthError::AuthProviderUnavailable(_)) => (
                 StatusCode::SERVICE_UNAVAILABLE,

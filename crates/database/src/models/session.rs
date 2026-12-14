@@ -283,6 +283,7 @@ mod tests {
             LocalUserInsertForm {
                 username: unique_token_hash(label).replace('-', "_"),
                 password_hash: "hash".into(),
+                oidc_subject: None,
             },
         )
         .await

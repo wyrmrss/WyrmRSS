@@ -1,5 +1,5 @@
 import { type SubmitEvent, useState } from "react";
-import { login, register, startOidcLink } from "../../api/auth";
+import { login, oidcSignup, register } from "../../api/auth";
 import { useLocalInstance } from "../../hooks/useLocalInstance";
 import { useNewPassword } from "../../hooks/useNewPassword";
 import { useDemoMode } from "../../hooks/useSettings";
@@ -8,6 +8,7 @@ import { ENDPOINTS } from "../../utils/api";
 import { AUTH } from "../../utils/constants";
 import { ApiError, throwApiError } from "../../utils/error";
 import type { AuthMethod } from "../../types/AuthMethod";
+import type { OidcSignupResponse } from "../../types/OidcSignupResponse";
 import { PasswordInput } from "../common/PasswordInput";
 import { NewPasswordFields } from "./NewPasswordFields";
 
@@ -28,17 +29,26 @@ export function SignInScreen({ methods, callbackError }: SignInScreenProps) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(callbackError);
 
-  async function submit(linkOidc: boolean) {
+  async function submit(oidcSignUp: boolean) {
     setSubmitting(true);
     setError(null);
     try {
+      if (oidcSignUp) {
+        const response = await oidcSignup({ username, password: newPassword.password }, returnTo);
+        if (response.ok) {
+          // The account is created when the provider redirects back.
+          const { url }: OidcSignupResponse = await response.json();
+          window.location.assign(url);
+          return;
+        }
+        await throwApiError(response);
+      }
       const response = signingUp
         ? await register({ username, password: newPassword.password })
         : await login({ username, password });
       if (response.ok) {
-        // Signed in now: reload to start the app with the new session, or continue to OIDC.
-        if (linkOidc) startOidcLink(returnTo);
-        else window.location.reload();
+        // Signed in now: reload to start the app with the new session.
+        window.location.reload();
         return;
       }
       await throwApiError(response);
@@ -50,7 +60,7 @@ export function SignInScreen({ methods, callbackError }: SignInScreenProps) {
 
   function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    // Without password login, Enter on the sign-up form signs up and links OpenID Connect.
+    // Without password login, Enter on the sign-up form signs up with OpenID Connect.
     void submit(signingUp && !passwordEnabled);
   }
 
@@ -61,7 +71,7 @@ export function SignInScreen({ methods, callbackError }: SignInScreenProps) {
 
   const passwordEnabled = methods.includes("password");
   const oidcEnabled = methods.includes("oidc");
-  // Without password login, sign-up still works by linking OpenID Connect.
+  // Without password login, sign-up still works through OpenID Connect.
   const registrationOpen = instance?.registration_mode === "open";
   const ready = username.trim() !== "" && (signingUp ? newPassword.ready : password !== "");
   const returnTo = location.pathname + location.search + location.hash;
@@ -117,7 +127,7 @@ export function SignInScreen({ methods, callbackError }: SignInScreenProps) {
                 disabled={submitting || !ready}
                 onClick={() => void submit(true)}
               >
-                Sign up and link OpenID Connect
+                Sign up with OpenID Connect
               </button>
             )}
           </>

@@ -18,4 +18,4 @@ wyrm_auth = { path = "../../auth", default-features = false }
 default = ["postgres", "oidc"]
 postgres = ["api_api/postgres", "api_crud/postgres", "api_fever/postgres", "wyrm_auth/postgres"]
 sqlite = ["api_api/sqlite", "api_crud/sqlite", "api_fever/sqlite", "wyrm_auth/sqlite"]
-oidc = ["api_api/oidc", "wyrm_auth/oidc"]
+oidc = ["api_api/oidc", "api_crud/oidc", "wyrm_auth/oidc"]

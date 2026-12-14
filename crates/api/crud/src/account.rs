@@ -20,8 +20,8 @@ use wyrm_auth::{
 };
 use wyrm_utils::{
     error::{
-        AuthError::{self, RegistrationClosed},
-        DatabaseError::{Conflict, UniqueViolation},
+        AuthError::{self, RegistrationClosed, UsernameTaken},
+        DatabaseError::UniqueViolation,
         WyrmError,
     },
     result::WyrmResult,
@@ -59,6 +59,7 @@ pub struct UpdateFeverPassword {
     password: String,
 }
 
+/// Register account with username and password.
 pub async fn register(
     req: HttpRequest,
     Json(data): Json<RegisterAccount>,
@@ -84,14 +85,13 @@ pub async fn register(
     let form = LocalUserInsertForm {
         username,
         password_hash,
+        oidc_subject: None,
     };
 
     let local_user = LocalUser::create(&ctx.db_pool, form)
         .await
         .map_err(|e| match e {
-            WyrmError::Database(UniqueViolation(_)) => {
-                WyrmError::Database(Conflict("username is already taken".into()))
-            }
+            WyrmError::Database(UniqueViolation(_)) => WyrmError::Auth(UsernameTaken),
             e => e,
         })?;
 
