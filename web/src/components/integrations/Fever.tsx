@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { TbCheck, TbCopy } from "react-icons/tb";
 import type { AccountResponse } from "../../types/AccountResponse";
 import { AUTH } from "../../utils/constants";
@@ -28,6 +29,7 @@ function copyWithSelection(text: string) {
 
 /** Fever fields of the Integrations form. Admins turn Fever on, every user sets their own password. */
 export function Fever({ enabled, onEnabledChange, password, onPasswordChange, account, canEdit }: Props) {
+  const { t } = useTranslation();
   const serverAddress = `${window.location.origin}/api/fever/`;
   const [copied, setCopied] = useState(false);
 
@@ -41,29 +43,29 @@ export function Fever({ enabled, onEnabledChange, password, onPasswordChange, ac
     <>
       <h2 className="settings-section-title">Fever</h2>
       <ToggleOption checked={enabled} disabled={!canEdit} onChange={onEnabledChange}>
-        Enabled
+        {t("settings.integrations.fever.enabled")}
       </ToggleOption>
-      <p className="settings-hint">Lets apps that support the Fever API sync with Wyrm.</p>
+      <p className="settings-hint">{t("settings.integrations.fever.hint")}</p>
       {enabled && (
         <>
           <div className="settings-field">
-            <label>Server address</label>
+            <label>{t("settings.integrations.fever.server_address")}</label>
             <button
               type="button"
               className="settings-field-value settings-copy-value"
               onClick={copyServerAddress}
-              title="Copy"
+              title={t("settings.integrations.fever.copy")}
             >
               {serverAddress}
               {copied ? <TbCheck /> : <TbCopy />}
             </button>
           </div>
           <div className="settings-field">
-            <label>Username</label>
+            <label>{t("settings.integrations.fever.username")}</label>
             <span className="settings-field-value">{account.username}</span>
           </div>
           <div className="settings-field">
-            <label htmlFor="fever-password">Password</label>
+            <label htmlFor="fever-password">{t("settings.integrations.fever.password")}</label>
             <PasswordInput
               id="fever-password"
               minLength={AUTH.minPasswordLength}
@@ -73,11 +75,11 @@ export function Fever({ enabled, onEnabledChange, password, onPasswordChange, ac
               placeholder={
                 account.has_fever_password
                   ? "••••••••"
-                  : `Not set, at least ${AUTH.minPasswordLength} characters`
+                  : t("settings.integrations.fever.password_not_set", { length: AUTH.minPasswordLength })
               }
             />
           </div>
-          <p className="settings-hint">The Fever password is separate from your account password.</p>
+          <p className="settings-hint">{t("settings.integrations.fever.separate_password_hint")}</p>
         </>
       )}
     </>

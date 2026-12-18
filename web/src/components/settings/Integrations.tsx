@@ -1,4 +1,5 @@
 import { type SubmitEvent, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { isTauri } from "@tauri-apps/api/core";
 import { useAccount, useUpdateFeverPassword } from "../../hooks/useAccount";
 import { useLocalInstance, useUpdateLocalInstance } from "../../hooks/useLocalInstance";
@@ -16,6 +17,7 @@ interface Props {
 
 /** Admins change the integrations, every user can set their own Fever password once Fever is on. */
 function IntegrationsForm({ initial, account }: Props) {
+  const { t } = useTranslation();
   const canEdit = account.is_admin;
   const [rsshubUrl, setRsshubUrl] = useState(initial.rsshub_instance ?? "");
   const [rsshubEnabled, setRsshubEnabled] = useState(rsshubUrl !== "");
@@ -71,14 +73,18 @@ function IntegrationsForm({ initial, account }: Props) {
       {canSave && (
         <div className="settings-form-actions">
           <button className="btn btn-primary" type="submit" disabled={status === "saving"}>
-            {status === "saving" ? "Saving…" : "Save"}
+            {status === "saving" ? t("common.saving") : t("common.save")}
           </button>
-          {status === "saved" && <span className="settings-status settings-status-ok">Saved.</span>}
-          {status === "failed" && <span className="settings-status settings-status-err">Failed to save.</span>}
+          {status === "saved" && (
+            <span className="settings-status settings-status-ok">{t("common.saved")}</span>
+          )}
+          {status === "failed" && (
+            <span className="settings-status settings-status-err">{t("common.save_failed")}</span>
+          )}
         </div>
       )}
       <p className="settings-hint">
-        {canEdit ? "Changes take effect immediately." : "Only admins can change the integrations."}
+        {canEdit ? t("settings.hints.take_effect_immediately") : t("settings.hints.admin_only")}
       </p>
     </form>
   );

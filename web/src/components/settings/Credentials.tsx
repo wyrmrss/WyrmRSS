@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { TbEdit, TbPlus, TbTrash } from "react-icons/tb";
 import { useDeleteHostCredential, useHostCredentials } from "../../hooks/useHostCredentials";
 import { AddCredentialForm } from "../credentials/AddCredentialForm";
@@ -6,6 +7,7 @@ import { EditCredentialForm } from "../credentials/EditCredentialForm";
 import type { HostCredential } from "../../types/HostCredential";
 
 function CredentialRow({ credential }: { credential: HostCredential }) {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const { mutate: deleteCredential } = useDeleteHostCredential();
 
@@ -16,9 +18,7 @@ function CredentialRow({ credential }: { credential: HostCredential }) {
           {credential.host}
         </span>
         <span className="settings-table-badge">
-          <span className="credential-kind">
-            {credential.kind === "basic_auth" ? "basic" : "header"}
-          </span>
+          <span className="credential-kind">{t(`credential.kind.${credential.kind}.badge`)}</span>
         </span>
         <span className="settings-table-url" title={credential.name}>
           {credential.name}
@@ -27,14 +27,14 @@ function CredentialRow({ credential }: { credential: HostCredential }) {
           <button
             className={`settings-table-btn${editing ? " active" : ""}`}
             onClick={() => setEditing((e) => !e)}
-            title="Edit"
+            title={t("common.edit")}
           >
             <TbEdit />
           </button>
           <button
             className="settings-table-btn settings-table-btn-delete"
             onClick={() => deleteCredential(credential.id)}
-            title="Delete"
+            title={t("common.delete")}
           >
             <TbTrash />
           </button>
@@ -50,11 +50,12 @@ function CredentialRow({ credential }: { credential: HostCredential }) {
 }
 
 export function Credentials() {
+  const { t } = useTranslation();
   const { data: credentials, isLoading } = useHostCredentials();
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
 
-  if (isLoading) return <div className="pane-empty">Loading…</div>;
+  if (isLoading) return <div className="pane-empty">{t("common.loading")}</div>;
 
   const query = search.toLowerCase();
   const filtered = (credentials ?? [])
@@ -66,7 +67,7 @@ export function Credentials() {
       <div className="settings-table-toolbar">
         <input
           className="settings-table-search"
-          placeholder="Search credentials…"
+          placeholder={t("search.credentials.placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -74,7 +75,7 @@ export function Credentials() {
           className={`btn ${adding ? "btn-ghost" : "btn-primary"} settings-table-add-btn`}
           onClick={() => setAdding((a) => !a)}
         >
-          <TbPlus /> {adding ? "Cancel" : "Add credential"}
+          <TbPlus /> {adding ? t("common.cancel") : t("settings.credentials.add_credential")}
         </button>
       </div>
       {adding && (
@@ -83,19 +84,21 @@ export function Credentials() {
         </div>
       )}
       {!credentials?.length ? (
-        <div className="settings-empty">No credentials yet.</div>
+        <div className="settings-empty">{t("settings.credentials.empty")}</div>
       ) : (
         <div className="settings-table credentials-table">
           <div className="settings-table-header">
-            <span className="settings-table-title">Host</span>
-            <span className="settings-table-badge">Kind</span>
-            <span className="settings-table-url">Name</span>
+            <span className="settings-table-title">{t("settings.credentials.columns.host")}</span>
+            <span className="settings-table-badge">{t("settings.credentials.columns.kind")}</span>
+            <span className="settings-table-url">{t("settings.credentials.columns.name")}</span>
             <span className="settings-table-actions" />
           </div>
           {filtered.map((credential) => (
             <CredentialRow key={credential.id} credential={credential} />
           ))}
-          {filtered.length === 0 && <div className="pane-empty">No credentials match.</div>}
+          {filtered.length === 0 && (
+            <div className="pane-empty">{t("search.credentials.no_match")}</div>
+          )}
         </div>
       )}
     </div>

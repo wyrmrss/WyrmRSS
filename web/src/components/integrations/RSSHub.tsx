@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ToggleOption } from "../common/ToggleOption";
 
 interface Props {
@@ -10,15 +11,17 @@ interface Props {
 
 /** RSSHub fields of the Integrations form. The URL is kept while toggled off, so re-enabling restores it. */
 export function RSSHub({ enabled, onEnabledChange, url, onUrlChange, canEdit }: Props) {
+  const { t } = useTranslation();
+
   return (
     <>
       <h2 className="settings-section-title">RSSHub</h2>
       <ToggleOption checked={enabled} disabled={!canEdit} onChange={onEnabledChange}>
-        Enabled
+        {t("settings.integrations.rsshub.enabled")}
       </ToggleOption>
       {enabled && (
         <div className="settings-field">
-          <label htmlFor="rsshub-instance">Instance URL</label>
+          <label htmlFor="rsshub-instance">{t("settings.integrations.rsshub.instance_url")}</label>
           <input
             id="rsshub-instance"
             type="url"
@@ -30,7 +33,7 @@ export function RSSHub({ enabled, onEnabledChange, url, onUrlChange, canEdit }: 
           />
         </div>
       )}
-      <p className="settings-hint">Feeds added as rsshub:// links pause while this is off.</p>
+      <p className="settings-hint">{t("settings.integrations.rsshub.paused_hint")}</p>
     </>
   );
 }

@@ -1,4 +1,5 @@
 import { useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { isTauri } from "@tauri-apps/api/core";
 import { AuthContext } from "../context/AuthContext";
 import { Account } from "../components/settings/Account";
@@ -32,6 +33,7 @@ type Tab =
   | "users";
 
 export function SettingsPage() {
+  const { t } = useTranslation();
   // `?tab=account` opens the account section, e.g. after linking OIDC.
   const [selectedTab, setTab] = useState<Tab>(() =>
     new URLSearchParams(location.search).get("tab") === "account" ? "account" : "general",
@@ -55,81 +57,81 @@ export function SettingsPage() {
           className={`settings-tab${tab === "general" ? " active" : ""}`}
           onClick={() => setTab("general")}
         >
-          General
+          {t("settings.tabs.general")}
         </button>
         <button
           className={`settings-tab${tab === "appearance" ? " active" : ""}`}
           onClick={() => setTab("appearance")}
         >
-          Appearance
+          {t("settings.tabs.appearance")}
         </button>
         {!isMobile && (
           <button
             className={`settings-tab${tab === "shortcuts" ? " active" : ""}`}
             onClick={() => setTab("shortcuts")}
           >
-            Shortcuts
+            {t("settings.tabs.shortcuts")}
           </button>
         )}
         <button
           className={`settings-tab${tab === "feeds" ? " active" : ""}`}
           onClick={() => setTab("feeds")}
         >
-          Feeds
+          {t("settings.tabs.feeds")}
         </button>
         <button
           className={`settings-tab${tab === "integrations" ? " active" : ""}`}
           onClick={() => setTab("integrations")}
         >
-          Integrations
+          {t("settings.tabs.integrations")}
         </button>
         <button
           className={`settings-tab${tab === "credentials" ? " active" : ""}`}
           onClick={() => setTab("credentials")}
         >
-          Credentials
+          {t("settings.tabs.credentials")}
         </button>
         <button
           className={`settings-tab${tab === "folders" ? " active" : ""}`}
           onClick={() => setTab("folders")}
         >
-          Folders
+          {t("settings.tabs.folders")}
         </button>
         <button
           className={`settings-tab${tab === "webhooks" ? " active" : ""}`}
           onClick={() => setTab("webhooks")}
         >
-          Webhooks
+          {t("settings.tabs.webhooks")}
         </button>
         <button
           className={`settings-tab${tab === "opml" ? " active" : ""}`}
           onClick={() => setTab("opml")}
         >
-          Import / Export
+          {t("settings.tabs.opml")}
         </button>
         {showAccount && (
           <button
             className={`settings-tab${tab === "account" ? " active" : ""}`}
             onClick={() => setTab("account")}
           >
-            Account
+            {t("settings.tabs.account")}
           </button>
         )}
         {showAdmin && (
           <>
-            <div className="settings-tab-group">Admin</div>
+            <div className="settings-tab-group">{t("settings.tabs.admin")}</div>
             <button
               className={`settings-tab${tab === "instance" ? " active" : ""}`}
               onClick={() => setTab("instance")}
             >
-              Instance
+              {t("settings.tabs.instance")}
             </button>
             {showUsers && (
               <button
                 className={`settings-tab${tab === "users" ? " active" : ""}`}
                 onClick={() => setTab("users")}
               >
-                Users
+                {t("settings.tabs.users")}
               </button>
             )}
           </>

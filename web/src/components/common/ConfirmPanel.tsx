@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+
 interface Props {
   message: string;
   confirmLabel: string;
@@ -8,6 +10,8 @@ interface Props {
 
 /** Confirmation that expands below the action it confirms. */
 export function ConfirmPanel({ message, confirmLabel, pending, onConfirm, onCancel }: Props) {
+  const { t } = useTranslation();
+
   return (
     <div className="confirm-panel">
       <p>{message}</p>
@@ -16,7 +20,7 @@ export function ConfirmPanel({ message, confirmLabel, pending, onConfirm, onCanc
           {confirmLabel}
         </button>
         <button type="button" className="btn btn-ghost" onClick={onCancel}>
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     </div>

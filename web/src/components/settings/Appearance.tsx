@@ -1,19 +1,10 @@
+import { useTranslation } from "react-i18next";
 import { useTheme, PALETTES } from "../../hooks/useTheme";
-import type { AccentKey, Density, FontSize, SnippetLines, Theme } from "../../hooks/useTheme";
-
-const DENSITY_OPTIONS: { value: Density; label: string }[] = [
-  { value: "title", label: "Title only" },
-  { value: "card", label: "Card" },
-];
-
-const SNIPPET_LINE_OPTIONS: { value: SnippetLines; label: string }[] = [
-  { value: 0, label: "Off" },
-  { value: 1, label: "1" },
-  { value: 2, label: "2" },
-  { value: 3, label: "3" },
-];
+import type { AccentKey } from "../../hooks/useTheme";
+import { SegmentedControl } from "../common/SegmentedControl";
 
 export function Appearance() {
+  const { t } = useTranslation();
   const {
     theme,
     setTheme,
@@ -31,23 +22,20 @@ export function Appearance() {
 
   return (
     <div className="settings-section">
-      <h2 className="settings-section-title">Theme</h2>
+      <h2 className="settings-section-title">{t("settings.appearance.theme.title")}</h2>
       <div className="settings-field">
-        <label>Mode</label>
-        <div className="segmented">
-          {(["light", "dark"] as Theme[]).map((t) => (
-            <button
-              key={t}
-              className={`segmented-btn${theme === t ? " active" : ""}`}
-              onClick={() => setTheme(t)}
-            >
-              {t === "light" ? "Light" : "Dark"}
-            </button>
-          ))}
-        </div>
+        <label>{t("settings.appearance.theme.mode")}</label>
+        <SegmentedControl
+          value={theme}
+          onChange={setTheme}
+          options={[
+            { value: "light", label: t("settings.appearance.theme.light") },
+            { value: "dark", label: t("settings.appearance.theme.dark") },
+          ]}
+        />
       </div>
 
-      <h2 className="settings-section-title">Accent color</h2>
+      <h2 className="settings-section-title">{t("settings.appearance.accent_color.title")}</h2>
       <div className="appearance-accents">
         {(Object.keys(PALETTES) as AccentKey[]).map((key) => (
           <button
@@ -55,47 +43,42 @@ export function Appearance() {
             className={`appearance-accent-btn${accent === key ? " active" : ""}`}
             style={{ "--dot-color": PALETTES[key].light } as React.CSSProperties}
             onClick={() => setAccent(key)}
-            title={key}
+            title={t(`theme.accent.${key}`)}
           >
             <span className="appearance-accent-dot" />
-            <span className="appearance-accent-label">{key}</span>
+            <span className="appearance-accent-label">{t(`theme.accent.${key}`)}</span>
           </button>
         ))}
       </div>
 
-      <h2 className="settings-section-title">Font size</h2>
+      <h2 className="settings-section-title">{t("settings.appearance.font.title")}</h2>
       <div className="settings-field">
-        <label>Size</label>
-        <div className="segmented">
-          {(["small", "default", "large"] as FontSize[]).map((s) => (
-            <button
-              key={s}
-              className={`segmented-btn${fontSize === s ? " active" : ""}`}
-              onClick={() => setFontSize(s)}
-            >
-              {s.charAt(0).toUpperCase() + s.slice(1)}
-            </button>
-          ))}
-        </div>
+        <label>{t("settings.appearance.font.size")}</label>
+        <SegmentedControl
+          value={fontSize}
+          onChange={setFontSize}
+          options={[
+            { value: "small", label: t("settings.appearance.font.small") },
+            { value: "default", label: t("settings.appearance.font.default") },
+            { value: "large", label: t("settings.appearance.font.large") },
+          ]}
+        />
       </div>
-      <h2 className="settings-section-title">Post list</h2>
+      <h2 className="settings-section-title">{t("settings.appearance.post_list.title")}</h2>
       <div className="settings-field">
-        <label>Rows</label>
-        <div className="segmented">
-          {DENSITY_OPTIONS.map(({ value, label }) => (
-            <button
-              key={value}
-              className={`segmented-btn${density === value ? " active" : ""}`}
-              onClick={() => setDensity(value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <label>{t("settings.appearance.post_list.rows")}</label>
+        <SegmentedControl
+          value={density}
+          onChange={setDensity}
+          options={[
+            { value: "title", label: t("settings.appearance.post_list.title_only") },
+            { value: "card", label: t("settings.appearance.post_list.card") },
+          ]}
+        />
       </div>
       {density === "card" && (
         <div className="settings-field">
-          <label>Hide thumbnails</label>
+          <label>{t("settings.appearance.post_list.hide_thumbnails")}</label>
           <input
             type="checkbox"
             checked={hideThumbnails}
@@ -105,21 +88,22 @@ export function Appearance() {
       )}
       {density === "card" && (
         <div className="settings-field">
-          <label>Snippet lines</label>
-          <div className="segmented">
-            {SNIPPET_LINE_OPTIONS.map(({ value, label }) => (
-              <button
-                key={value}
-                className={`segmented-btn${snippetLines === value ? " active" : ""}`}
-                onClick={() => setSnippetLines(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <label>{t("settings.appearance.post_list.snippet_lines")}</label>
+          <SegmentedControl
+            value={snippetLines}
+            onChange={setSnippetLines}
+            options={[
+              { value: 0, label: t("common.off") },
+              { value: 1, label: "1" },
+              { value: 2, label: "2" },
+              { value: 3, label: "3" },
+            ]}
+          />
         </div>
       )}
-      <p className="settings-hint">Changes apply immediately and are saved on this device.</p>
+      <p className="settings-hint">
+        {t("settings.hints.take_effect_immediately")} {t("settings.hints.saved_on_device")}
+      </p>
     </div>
   );
 }
