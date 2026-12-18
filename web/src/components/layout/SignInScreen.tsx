@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocalInstance } from "../../hooks/useLocalInstance";
 import { useTheme } from "../../hooks/useTheme";
 import type { AuthMethod } from "../../types/AuthMethod";
@@ -15,6 +16,7 @@ interface SignInScreenProps {
 }
 
 export function SignInScreen({ methods, callbackError }: SignInScreenProps) {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const { data: instance } = useLocalInstance();
   const [view, setView] = useState<AuthView>("signIn");
@@ -46,19 +48,19 @@ export function SignInScreen({ methods, callbackError }: SignInScreenProps) {
         {view === "oidcSignUp" && <OidcSignUpForm />}
         {view !== "signIn" ? (
           <button type="button" className="link-button" onClick={() => switchView("signIn")}>
-            Sign in
+            {t("form.sign_up.sign_in_button")}
           </button>
         ) : (
           registrationOpen && (
             <>
               {passwordEnabled && (
                 <button type="button" className="link-button" onClick={() => switchView("signUp")}>
-                  Sign up
+                  {t("form.sign_in.sign_up_button")}
                 </button>
               )}
               {oidcEnabled && (
                 <button type="button" className="link-button" onClick={() => switchView("oidcSignUp")}>
-                  Sign up with OpenID Connect
+                  {t("form.sign_in.oidc_sign_up_button")}
                 </button>
               )}
             </>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { fetchAuthStatus } from "../../utils/auth";
 import { apiFetch, ENDPOINTS } from "../../utils/api";
 import { AUTH } from "../../utils/constants";
@@ -13,25 +14,27 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState<AuthStatusResponse | null>(null);
   const [checked, setChecked] = useState(false);
 
+  const { t } = useTranslation();
+
   const [callbackError] = useState<string | null>(() => {
     const callbackError = new URLSearchParams(location.search).get(AUTH.errorParam);
     if (callbackError === "oidc") {
-      return "Sign-in failed. Check that your account is allowed, then try again.";
+      return t("error.auth.oidc");
     }
     if (callbackError === "oidc_unavailable") {
-      return "The identity provider is unavailable.";
+      return t("error.auth.oidc_unavailable");
     }
     if (callbackError === "oidc_not_linked") {
-      return "No account is linked to this identity. Sign in with your password and link it from your account settings.";
+      return t("error.auth.oidc_not_linked");
     }
     if (callbackError === "oidc_already_linked") {
-      return "This identity is already linked to another account.";
+      return t("error.auth.oidc_already_linked");
     }
     if (callbackError === "username_taken") {
-      return "Username is already taken.";
+      return t("error.auth.username_taken");
     }
     if (callbackError === "demo_restricted") {
-      return "That's disabled in the demo.";
+      return t("error.request.demo_restricted");
     }
     return null;
   });
