@@ -31,6 +31,7 @@ export const STORAGE_KEYS = {
   hideCaughtUp: "wyrm:hide-caught-up",
   demoInstallHintDismissed: "wyrm:demo-install-hint-dismissed",
   readerWidth: "wyrm:reader-width",
+  language: "wyrm:language",
 };
 
 export const AUTH = {
