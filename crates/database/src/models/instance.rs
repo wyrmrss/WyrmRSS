@@ -10,7 +10,7 @@ use diesel_async::{AsyncConnection, RunQueryDsl};
 use diesel_derive_enum::DbEnum;
 use serde::{Deserialize, Serialize};
 use wyrm_utils::{
-    error::{DatabaseError::Conflict, WyrmError},
+    error::{ConflictError, WyrmError},
     result::WyrmResult,
 };
 
@@ -102,9 +102,7 @@ impl LocalInstance {
 
         conn.transaction(async |conn| {
             if !Self::claim_setup(conn).await? {
-                return Err(WyrmError::Database(Conflict(
-                    "instance already set up".to_string(),
-                )));
+                return Err(ConflictError::InstanceAlreadySetUp.into());
             }
             let form = LocalUserUpdateForm {
                 username: Some(username),

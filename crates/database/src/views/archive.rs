@@ -13,7 +13,7 @@ use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
 use serde::Deserialize;
 use wyrm_utils::{
-    error::{DatabaseError, WyrmError},
+    error::{ConflictError, WyrmError},
     result::WyrmResult,
 };
 
@@ -99,9 +99,7 @@ pub async fn get_post_archive_insert_form(
         .map_err(WyrmError::from)?;
 
     if post.is_archived {
-        return Err(WyrmError::Database(DatabaseError::Conflict(
-            "post already archived".into(),
-        )));
+        return Err(ConflictError::PostAlreadyArchived.into());
     }
 
     Ok((post, user_id).into())

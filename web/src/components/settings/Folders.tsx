@@ -1,13 +1,15 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { TbEdit, TbPlus, TbTrash } from "react-icons/tb";
 import { useCreateFolder, useDeleteFolder, useFolders, useUpdateFolder } from "../../hooks/useFolders";
 import { useFeeds } from "../../hooks/useFeeds";
 import { FolderForm } from "../folders/FolderForm";
-import { renameErrorMessage } from "../../api/folders";
+import { errorMessage } from "../../utils/error";
 import type { Folder } from "../../types/Folder";
 import type { FolderId } from "../../types/FolderId";
 
 function FolderRow({ folder, feedCount }: { folder: Folder; feedCount: number }) {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const update = useUpdateFolder();
   const { mutate: deleteFolder } = useDeleteFolder();
@@ -17,7 +19,7 @@ function FolderRow({ folder, feedCount }: { folder: Folder; feedCount: number })
       <div className={`settings-table-row${editing ? " editing" : ""}`}>
         <span className="settings-table-title">{folder.name}</span>
         <span className="settings-table-meta">
-          {feedCount === 1 ? "1 feed" : `${feedCount} feeds`}
+          {t("settings.folders.feed_count", { count: feedCount })}
         </span>
         <div className="settings-table-actions">
           <button
@@ -26,14 +28,14 @@ function FolderRow({ folder, feedCount }: { folder: Folder; feedCount: number })
               update.reset();
               setEditing((e) => !e);
             }}
-            title="Rename"
+            title={t("settings.folders.rename")}
           >
             <TbEdit />
           </button>
           <button
             className="settings-table-btn settings-table-btn-delete"
             onClick={() => deleteFolder(folder.id)}
-            title="Delete (feeds become standalone)"
+            title={t("settings.folders.delete")}
           >
             <TbTrash />
           </button>
@@ -43,10 +45,10 @@ function FolderRow({ folder, feedCount }: { folder: Folder; feedCount: number })
         <div className="settings-table-edit">
           <FolderForm
             initial={folder.name}
-            submitLabel="Save"
-            pendingLabel="Saving…"
+            submitLabel={t("common.save")}
+            pendingLabel={t("common.saving")}
             isPending={update.isPending}
-            error={update.isError ? renameErrorMessage(update.error) : undefined}
+            error={update.isError ? errorMessage(update.error) : undefined}
             onSubmit={(name) =>
               update.mutate(
                 { id: folder.id, body: { name } },
@@ -62,13 +64,14 @@ function FolderRow({ folder, feedCount }: { folder: Folder; feedCount: number })
 }
 
 export function Folders() {
+  const { t } = useTranslation();
   const { data: folders, isLoading } = useFolders();
   const { data: feeds } = useFeeds();
   const create = useCreateFolder();
   const [search, setSearch] = useState("");
   const [adding, setAdding] = useState(false);
 
-  if (isLoading) return <div className="pane-empty">Loading…</div>;
+  if (isLoading) return <div className="pane-empty">{t("common.loading")}</div>;
 
   const feedCounts = new Map<FolderId, number>();
   for (const f of feeds ?? []) {
@@ -86,7 +89,7 @@ export function Folders() {
       <div className="settings-table-toolbar">
         <input
           className="settings-table-search"
-          placeholder="Search folders…"
+          placeholder={t("search.folders.placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -94,14 +97,14 @@ export function Folders() {
           className={`btn ${adding ? "btn-ghost" : "btn-primary"} settings-table-add-btn`}
           onClick={() => setAdding((a) => !a)}
         >
-          <TbPlus /> {adding ? "Cancel" : "Add folder"}
+          <TbPlus /> {adding ? t("common.cancel") : t("settings.folders.add_folder")}
         </button>
       </div>
       {adding && (
         <div className="settings-table-edit">
           <FolderForm
-            submitLabel="Add"
-            pendingLabel="Adding…"
+            submitLabel={t("common.add")}
+            pendingLabel={t("common.adding")}
             isPending={create.isPending}
             // POST resolves-or-creates: a case-variant of an existing folder
             // returns the existing row, so this never errors on duplicates.
@@ -113,12 +116,12 @@ export function Folders() {
         </div>
       )}
       {!folders?.length ? (
-        <div className="settings-empty">No folders yet.</div>
+        <div className="settings-empty">{t("settings.folders.empty")}</div>
       ) : (
         <div className="settings-table folders-table">
           <div className="settings-table-header">
-            <span className="settings-table-title">Name</span>
-            <span className="settings-table-meta">Feeds</span>
+            <span className="settings-table-title">{t("settings.folders.columns.name")}</span>
+            <span className="settings-table-meta">{t("settings.folders.columns.feeds")}</span>
             <span className="settings-table-actions" />
           </div>
           {filtered.map((folder) => (
@@ -128,7 +131,7 @@ export function Folders() {
               feedCount={feedCounts.get(folder.id) ?? 0}
             />
           ))}
-          {filtered.length === 0 && <div className="pane-empty">No folders match.</div>}
+          {filtered.length === 0 && <div className="pane-empty">{t("search.folders.no_match")}</div>}
         </div>
       )}
     </div>

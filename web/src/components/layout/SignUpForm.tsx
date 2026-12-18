@@ -1,12 +1,14 @@
 import { type SubmitEvent, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { register } from "../../api/auth";
 import { useNewPassword } from "../../hooks/useNewPassword";
 import { AUTH } from "../../utils/constants";
-import { ApiError, throwApiError } from "../../utils/error";
+import { errorMessage, throwApiError } from "../../utils/error";
 import { NewPasswordFields } from "./NewPasswordFields";
 
 /** Creates an account with a username and password, then signs in. */
 export function SignUpForm() {
+  const { t } = useTranslation();
   const [username, setUsername] = useState("");
   const newPassword = useNewPassword();
   const [submitting, setSubmitting] = useState(false);
@@ -24,7 +26,7 @@ export function SignUpForm() {
       }
       await throwApiError(response);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Unable to reach the server. Please try again.");
+      setError(errorMessage(e));
     }
     setSubmitting(false);
   }
@@ -39,19 +41,19 @@ export function SignUpForm() {
   return (
     <form className="auth-form" onSubmit={handleSubmit}>
       <label className="setup-field">
-        Username
+        {t("username.label")}
         <input
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           autoComplete="username"
-          placeholder={`${AUTH.usernameLength.min} to ${AUTH.usernameLength.max} letters, digits or _`}
+          placeholder={t("username.hint", { min: AUTH.usernameLength.min, max: AUTH.usernameLength.max })}
           autoFocus
           disabled={submitting}
         />
       </label>
       <NewPasswordFields newPassword={newPassword} disabled={submitting} />
       <button type="submit" className="btn btn-primary" disabled={submitting || !ready}>
-        {submitting ? "Signing up…" : "Sign up"}
+        {submitting ? t("form.sign_up.signing_up") : t("form.sign_up.button")}
       </button>
       {error && <p className="api-key-error" role="alert">{error}</p>}
     </form>

@@ -9,7 +9,7 @@ use database::models::shortcut::{
 use serde::Deserialize;
 use wyrm_auth::authenticated_user::AuthenticatedUser;
 use wyrm_utils::{
-    error::{DatabaseError, WyrmError},
+    error::{ConflictError, DatabaseError, InputError, WyrmError},
     result::WyrmResult,
 };
 
@@ -37,7 +37,7 @@ pub async fn update(
     let key = data.key;
 
     if key.trim().is_empty() {
-        return Err(WyrmError::InvalidInput("key cannot be empty".into()));
+        return Err(InputError::EmptyShortcutKey.into());
     }
 
     let current =
@@ -47,9 +47,7 @@ pub async fn update(
     if let Some(owner) = current.action_for_key(&key)
         && owner != action
     {
-        return Err(WyrmError::Database(DatabaseError::Conflict(format!(
-            "key already bound to {owner:?}"
-        ))));
+        return Err(ConflictError::ShortcutKeyTaken.into());
     }
 
     ShortcutOverride::create(

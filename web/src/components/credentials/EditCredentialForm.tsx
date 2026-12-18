@@ -1,9 +1,9 @@
 import { type SubmitEvent, useState } from "react";
-import { hostCredentialErrorMessage } from "../../api/hostCredentials";
+import { useTranslation } from "react-i18next";
 import { useUpdateHostCredential } from "../../hooks/useHostCredentials";
 import type { HostCredential } from "../../types/HostCredential";
 import type { HostCredentialKind } from "../../types/HostCredentialKind";
-import { credentialFieldLabels } from "../../utils/hostCredential";
+import { errorMessage } from "../../utils/error";
 import { IS_TOUCH } from "../../utils/utils";
 import { CredentialHostHint } from "./CredentialHostHint";
 import { PasswordInput } from "../common/PasswordInput";
@@ -14,6 +14,7 @@ interface Props {
 }
 
 export function EditCredentialForm({ credential, onClose }: Props) {
+  const { t } = useTranslation();
   const [host, setHost] = useState(credential.host);
   const [kind, setKind] = useState<HostCredentialKind>(credential.kind);
   const [name, setName] = useState(credential.name);
@@ -21,7 +22,6 @@ export function EditCredentialForm({ credential, onClose }: Props) {
   const [secret, setSecret] = useState("");
   const update = useUpdateHostCredential();
 
-  const labels = credentialFieldLabels(kind);
   // A password reused as a header value (or vice versa) is almost certainly wrong.
   const kindChanged = kind !== credential.kind;
 
@@ -35,38 +35,42 @@ export function EditCredentialForm({ credential, onClose }: Props) {
       <input
         value={host}
         onChange={(e) => setHost(e.target.value)}
-        placeholder="Host, e.g. feeds.example.com"
+        placeholder={t("form.credential.host_placeholder")}
         required
         autoFocus={!IS_TOUCH}
       />
       <CredentialHostHint />
       <select value={kind} onChange={(e) => setKind(e.target.value as HostCredentialKind)}>
-        <option value="basic_auth">Basic auth</option>
-        <option value="custom_header">Custom header</option>
+        <option value="basic_auth">{t("credential.kind.basic_auth.label")}</option>
+        <option value="custom_header">{t("credential.kind.custom_header.label")}</option>
       </select>
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder={labels.name}
+        placeholder={t(`form.credential.${kind}.name_placeholder`)}
         autoComplete="off"
         required
       />
       <PasswordInput
         value={secret}
         onChange={(e) => setSecret(e.target.value)}
-        placeholder={kindChanged ? labels.secret : `${labels.secret} saved — type to replace`}
+        placeholder={
+          kindChanged
+            ? t(`form.credential.${kind}.secret_placeholder`)
+            : t(`form.credential.${kind}.secret_saved_placeholder`)
+        }
         autoComplete="new-password"
         required={kindChanged}
       />
       {update.isError && (
-        <p className="form-error">{hostCredentialErrorMessage(update.error as Error)}</p>
+        <p className="form-error">{errorMessage(update.error)}</p>
       )}
       <div className="entity-form-actions">
         <button className="btn btn-primary" type="submit" disabled={update.isPending}>
-          {update.isPending ? "Saving…" : "Save"}
+          {update.isPending ? t("common.saving") : t("common.save")}
         </button>
         <button className="btn btn-ghost" type="button" onClick={onClose}>
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     </form>

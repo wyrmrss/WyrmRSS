@@ -1,6 +1,6 @@
 use http::{HeaderName, HeaderValue};
 use reqwest::Url;
-use wyrm_utils::{error::WyrmError, result::WyrmResult};
+use wyrm_utils::{error::InputError, result::WyrmResult};
 
 /// Key that host credentials are saved and looked up under: `host:port`, lowercased, port
 /// defaulted.
@@ -23,12 +23,12 @@ pub fn parse_host_key(input: &str) -> WyrmResult<String> {
     Url::parse(&with_scheme)
         .ok()
         .and_then(|url| host_key(&url))
-        .ok_or_else(|| WyrmError::InvalidInput("invalid host".into()))
+        .ok_or_else(|| InputError::InvalidHost.into())
 }
 
 /// Header sent for a custom-header credential; also validates it on write.
 pub fn custom_header(name: &str, value: &str) -> WyrmResult<(HeaderName, HeaderValue)> {
-    let invalid = || WyrmError::InvalidInput("invalid header name or value".into());
+    let invalid = || InputError::InvalidHeader;
 
     let header_name: HeaderName = name.parse().map_err(|_| invalid())?;
     let header_value: HeaderValue = value.parse().map_err(|_| invalid())?;

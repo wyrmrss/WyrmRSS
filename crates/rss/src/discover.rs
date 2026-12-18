@@ -14,6 +14,7 @@ use scraper::{Html, Selector};
 use tracing::warn;
 use wyrm_utils::{
     error::{
+        FeedError,
         HttpClientError::{PrivateAddressBlocked, Unauthorized},
         WyrmError,
     },
@@ -59,7 +60,7 @@ pub async fn discover_feed(
 
     if resolver.skips_discovery(url) {
         if fetched.parsed_feed().is_none() {
-            return Err(WyrmError::FeedDiscovery(format!("no feed found at {url}")));
+            return Err(FeedError::NoFeedFound.into());
         }
         return Ok((url.to_string(), fetched));
     }
@@ -77,14 +78,10 @@ async fn fetch_url(http: &HttpClient, url: &str) -> WyrmResult<FetchedUrl> {
     let bytes = match http.fetch(url).await {
         Ok(fetched) => fetched.body,
         Err(WyrmError::HttpClient(Unauthorized)) => {
-            return Err(WyrmError::FeedDiscovery(
-                "Unauthorized — check credentials in Settings → Credentials".to_string(),
-            ));
+            return Err(FeedError::Unauthorized.into());
         }
         Err(WyrmError::HttpClient(PrivateAddressBlocked)) => {
-            return Err(WyrmError::FeedDiscovery(
-                "Private addresses are blocked on this instance".to_string(),
-            ));
+            return Err(FeedError::PrivateAddressBlocked.into());
         }
         Err(e) => {
             warn!("feed discovery: could not fetch {url}: {e}");
@@ -119,7 +116,7 @@ fn resolve_feed_url(url: &str, fetched: &FetchedUrl) -> WyrmResult<String> {
         return Ok(youtube_feed_url(id));
     }
 
-    Err(WyrmError::FeedDiscovery(format!("no feed found at {url}")))
+    Err(FeedError::NoFeedFound.into())
 }
 
 fn youtube_feed_url(channel_id: &str) -> String {
@@ -181,7 +178,7 @@ fn absolutize(base: &str, href: &str) -> WyrmResult<String> {
     reqwest::Url::parse(base)
         .and_then(|b| b.join(href))
         .map(String::from)
-        .map_err(|_| WyrmError::FeedDiscovery(format!("invalid feed link discovered at {base}")))
+        .map_err(|_| FeedError::InvalidUrl.into())
 }
 
 #[cfg(test)]

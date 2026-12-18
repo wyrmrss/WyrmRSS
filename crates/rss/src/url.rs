@@ -4,7 +4,7 @@ use database::models::instance::LocalInstance;
 use reqwest::Url;
 use url::Origin;
 use wyrm_utils::{
-    error::{HttpClientError, WyrmError},
+    error::{HttpClientError, InputError},
     result::WyrmResult,
 };
 
@@ -44,11 +44,10 @@ impl UrlResolver {
             return rsshub::normalize_url(url);
         }
 
-        let parsed =
-            Url::parse(url.trim()).map_err(|_| WyrmError::InvalidInput("Invalid URL".into()))?;
+        let parsed = Url::parse(url.trim()).map_err(|_| InputError::InvalidUrl)?;
 
         if !matches!(parsed.scheme(), "http" | "https") {
-            return Err(WyrmError::InvalidInput("URL must be HTTP(S)".into()));
+            return Err(InputError::InvalidUrlScheme.into());
         }
 
         if !self.trusted_origins.contains(&parsed.origin()) {
@@ -86,6 +85,7 @@ impl UrlResolver {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use wyrm_utils::error::WyrmError;
 
     fn with_instance(instance: Option<&str>) -> UrlResolver {
         UrlResolver {

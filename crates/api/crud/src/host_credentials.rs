@@ -12,7 +12,7 @@ use database::{
 use serde::Deserialize;
 use wyrm_auth::authenticated_user::AuthenticatedUser;
 use wyrm_rss::http::host_credentials::{custom_header, parse_host_key};
-use wyrm_utils::{error::WyrmError, result::WyrmResult};
+use wyrm_utils::{error::InputError, result::WyrmResult};
 
 #[derive(Deserialize, ts_rs::TS)]
 #[ts(export)]
@@ -46,13 +46,13 @@ pub async fn create(
             custom_header(&data.name, &data.secret)?;
         }
         HostCredentialKind::BasicAuth if data.name.is_empty() => {
-            return Err(WyrmError::InvalidInput("username cannot be empty".into()));
+            return Err(InputError::EmptyCredentialUsername.into());
         }
         HostCredentialKind::BasicAuth => {}
     }
 
     if data.secret.is_empty() {
-        return Err(WyrmError::InvalidInput("secret cannot be empty".into()));
+        return Err(InputError::EmptyCredentialSecret.into());
     }
 
     let host_credential = HostCredential::create(
@@ -91,7 +91,7 @@ pub async fn update(
             custom_header(name, data.secret.as_deref().unwrap_or(&existing.secret))?;
         }
         HostCredentialKind::BasicAuth if name.is_empty() => {
-            return Err(WyrmError::InvalidInput("username cannot be empty".into()));
+            return Err(InputError::EmptyCredentialUsername.into());
         }
         HostCredentialKind::BasicAuth => {}
     }

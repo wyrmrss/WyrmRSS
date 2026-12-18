@@ -1,13 +1,16 @@
 import { type SubmitEvent, useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { useNewPassword } from "../../hooks/useNewPassword";
 import { useTheme } from "../../hooks/useTheme";
 import { startOidcLink } from "../../api/auth";
 import { setupInstance } from "../../api/instance";
 import { fetchAuthStatus } from "../../utils/auth";
 import { AUTH } from "../../utils/constants";
+import { errorMessage } from "../../utils/error";
 import { NewPasswordFields } from "./NewPasswordFields";
 
 export function SetupScreen() {
+  const { t } = useTranslation();
   const { theme } = useTheme();
   const [token, setToken] = useState("");
   const [username, setUsername] = useState("admin");
@@ -33,7 +36,7 @@ export function SetupScreen() {
       if (linkOidc) startOidcLink();
       else window.location.reload();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Setup failed.");
+      setError(errorMessage(e));
       setSubmitting(false);
     }
   }
@@ -51,11 +54,11 @@ export function SetupScreen() {
           src={theme === "light" ? "/l-o-dark.svg" : "/l-o-light.svg"}
           alt="Wyrm-RSS"
         />
-        <h2 className="setup-title">Set up the owner account</h2>
-        <p>This account manages the instance and its users.</p>
+        <h2 className="setup-title">{t("form.setup.title")}</h2>
+        <p>{t("form.setup.intro")}</p>
 
         <label className="setup-field">
-          Setup token
+          {t("form.setup.token")}
           <input
             value={token}
             onChange={(e) => setToken(e.target.value)}
@@ -63,26 +66,26 @@ export function SetupScreen() {
             spellCheck={false}
             autoFocus
           />
-          <small>Printed in the server log when Wyrm starts, for example in <code>docker logs wyrm-server</code>.</small>
+          <small><Trans i18nKey="form.setup.token_hint" components={{ code: <code /> }} /></small>
         </label>
 
         <label className="setup-field">
-          Username
+          {t("username.label")}
           <input
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             autoComplete="username"
-            placeholder={`${AUTH.usernameLength.min} to ${AUTH.usernameLength.max} letters, digits or _`}
+            placeholder={t("username.hint", { min: AUTH.usernameLength.min, max: AUTH.usernameLength.max })}
           />
         </label>
 
         <NewPasswordFields newPassword={newPassword} />
 
-        <p className="setup-note">Any existing feeds, folders and settings will belong to this account.</p>
+        <p className="setup-note">{t("form.setup.note")}</p>
         {error && <p className="api-key-error" role="alert">{error}</p>}
 
         <button type="submit" className="btn btn-primary" disabled={!ready || submitting}>
-          {submitting ? "Creating account…" : "Create account"}
+          {submitting ? t("form.setup.creating") : t("form.setup.create")}
         </button>
         {oidcEnabled && (
           <button
@@ -91,7 +94,7 @@ export function SetupScreen() {
             disabled={!ready || submitting}
             onClick={() => void createAccount(true)}
           >
-            Create account and link OIDC
+            {t("form.setup.create_and_link_oidc")}
           </button>
         )}
       </form>

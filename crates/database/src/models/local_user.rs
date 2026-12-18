@@ -9,7 +9,7 @@ use chrono::{DateTime, Duration, Utc};
 use diesel::{Selectable, deserialize::Queryable, prelude::*};
 use diesel_async::{AsyncConnection, RunQueryDsl};
 use wyrm_utils::{
-    error::{DatabaseError, WyrmError},
+    error::{ConflictError, WyrmError},
     result::WyrmResult,
 };
 
@@ -185,9 +185,7 @@ impl LocalUser {
         let admin_ids: Vec<UserId> = admins.load(conn).await?;
 
         if admin_ids == [id] {
-            return Err(WyrmError::Database(DatabaseError::Conflict(
-                "an instance needs at least one admin".into(),
-            )));
+            return Err(ConflictError::LastAdmin.into());
         }
         Ok(())
     }
@@ -241,6 +239,7 @@ pub struct LocalUserUpdateForm {
 mod tests {
     use super::*;
     use crate::setup_test_db;
+    use wyrm_utils::error::DatabaseError;
 
     /// Unique per run because the test database is shared across concurrent tests.
     fn unique_username() -> String {
@@ -271,7 +270,7 @@ mod tests {
         assert!(
             matches!(
                 LocalUser::delete(&pool, UserId(1)).await,
-                Err(WyrmError::Database(DatabaseError::Conflict(_)))
+                Err(WyrmError::Conflict(ConflictError::LastAdmin))
             ),
             "deleting the only admin should conflict"
         );
@@ -285,7 +284,7 @@ mod tests {
         assert!(
             matches!(
                 LocalUser::set_admin(&pool, UserId(1), false).await,
-                Err(WyrmError::Database(DatabaseError::Conflict(_)))
+                Err(WyrmError::Conflict(ConflictError::LastAdmin))
             ),
             "demoting the only admin should conflict"
         );

@@ -1,18 +1,15 @@
 import { type SubmitEvent, useContext, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { isTauri } from "@tauri-apps/api/core";
 import { AuthContext } from "../../context/AuthContext";
 import { ConfirmPanel } from "../common/ConfirmPanel";
+import { SegmentedControl } from "../common/SegmentedControl";
 import { useLocalInstance, useUpdateLocalInstance } from "../../hooks/useLocalInstance";
 import type { LocalInstanceResponse } from "../../types/LocalInstanceResponse";
-import type { RegistrationMode } from "../../types/RegistrationMode";
 import { ApiError } from "../../utils/error";
 
-const REGISTRATION_OPTIONS: { value: RegistrationMode; label: string }[] = [
-  { value: "closed", label: "Closed" },
-  { value: "open", label: "Open" },
-];
-
 function LocalInstanceForm({ initial }: { initial: LocalInstanceResponse }) {
+  const { t } = useTranslation();
   const [registrationMode, setRegistrationMode] = useState(initial.registration_mode);
   const [pollInterval, setPollInterval] = useState(String(initial.feed_poll_interval_secs));
   const [manualPollInterval, setManualPollInterval] = useState(String(initial.manual_poll_interval_secs));
@@ -28,7 +25,7 @@ function LocalInstanceForm({ initial }: { initial: LocalInstanceResponse }) {
   // Desktop is single-user, so registration and sign-in methods don't apply there.
   const isDesktop = isTauri();
   // Turning password login off needs an OpenID Connect sign-in from the last few minutes.
-  const needsOidcSignIn = update.error instanceof ApiError && update.error.code === "recent_sign_in_required";
+  const needsOidcSignIn = update.error instanceof ApiError && update.error.code === "auth.recent_sign_in_required";
 
   const [confirmingPasswordLogin, setConfirmingPasswordLogin] = useState(false);
 
@@ -60,32 +57,28 @@ function LocalInstanceForm({ initial }: { initial: LocalInstanceResponse }) {
     <form className="settings-section" onSubmit={handleSubmit}>
       {!isDesktop && (
         <>
-          <h2 className="settings-section-title">Registration</h2>
+          <h2 className="settings-section-title">{t("settings.instance.registration.title")}</h2>
           <div className="settings-field">
-            <label>Sign-up</label>
-            <div className="segmented">
-              {REGISTRATION_OPTIONS.map(({ value, label }) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={`segmented-btn${registrationMode === value ? " active" : ""}`}
-                  onClick={() => setRegistrationMode(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <label>{t("settings.instance.registration.sign_up")}</label>
+            <SegmentedControl
+              value={registrationMode}
+              onChange={setRegistrationMode}
+              options={[
+                { value: "closed", label: t("settings.instance.registration.closed") },
+                { value: "open", label: t("settings.instance.registration.open") },
+              ]}
+            />
           </div>
           <p className="settings-hint">
             {registrationMode !== "open"
-              ? "No one can create an account."
+              ? t("settings.instance.registration.closed_hint")
               : oidcConfigured && !allowPasswordLogin
-                ? "Anyone with an OpenID Connect account can create an account."
-                : "Anyone who can reach this instance can create an account."}
+                ? t("settings.instance.registration.open_oidc_hint")
+                : t("settings.instance.registration.open_hint")}
           </p>
-          <h2 className="settings-section-title">Sign-in</h2>
+          <h2 className="settings-section-title">{t("settings.instance.sign_in.title")}</h2>
           <div className="settings-field">
-            <label>Allow password login</label>
+            <label>{t("settings.instance.sign_in.allow_password_login")}</label>
             <input
               type="checkbox"
               checked={allowPasswordLogin}
@@ -98,28 +91,28 @@ function LocalInstanceForm({ initial }: { initial: LocalInstanceResponse }) {
           </div>
           <p className="settings-hint">
             {!oidcConfigured
-              ? "Requires OpenID Connect to be configured."
+              ? t("settings.instance.sign_in.oidc_required_hint")
               : allowPasswordLogin
-                ? "Accounts can sign in with a password or OpenID Connect."
-                : "Accounts can only sign in with OpenID Connect."}
+                ? t("settings.instance.sign_in.password_or_oidc_hint")
+                : t("settings.instance.sign_in.oidc_only_hint")}
           </p>
         </>
       )}
 
-      <h2 className="settings-section-title">Polling</h2>
+      <h2 className="settings-section-title">{t("settings.instance.polling.title")}</h2>
       <div className="settings-field">
-        <label>Poll interval (s)</label>
+        <label>{t("settings.instance.polling.poll_interval")}</label>
         <input type="number" min={60} value={pollInterval} onChange={(e) => setPollInterval(e.target.value)} required />
       </div>
       <div className="settings-field">
-        <label>Manual refresh limit (s)</label>
+        <label>{t("settings.instance.polling.manual_refresh_limit")}</label>
         <input type="number" min={0} value={manualPollInterval} onChange={(e) => setManualPollInterval(e.target.value)} required />
       </div>
-      <p className="settings-hint">How often each user can refresh their feeds.</p>
+      <p className="settings-hint">{t("settings.instance.polling.manual_refresh_hint")}</p>
 
-      <h2 className="settings-section-title">HTTP</h2>
+      <h2 className="settings-section-title">{t("settings.instance.http.title")}</h2>
       <div className="settings-field">
-        <label>Allow private addresses</label>
+        <label>{t("settings.instance.http.allow_private_addresses")}</label>
         <input
           type="checkbox"
           checked={allowPrivateAddresses}
@@ -127,41 +120,42 @@ function LocalInstanceForm({ initial }: { initial: LocalInstanceResponse }) {
         />
       </div>
       <p className="settings-hint">
-        Lets feeds, icons and webhooks reach this machine and your local network. Leave it off unless you trust
-        everyone with an account.
+        {t("settings.instance.http.private_addresses_hint")}
+        <br />
+        {t("settings.instance.http.private_addresses_warning")}
       </p>
       <div className="settings-field">
-        <label>Timeout (s)</label>
+        <label>{t("settings.instance.http.timeout")}</label>
         <input type="number" min={1} value={httpTimeout} onChange={(e) => setHttpTimeout(e.target.value)} required />
       </div>
       <div className="settings-field">
-        <label>Connect timeout (s)</label>
+        <label>{t("settings.instance.http.connect_timeout")}</label>
         <input type="number" min={1} value={connectTimeout} onChange={(e) => setConnectTimeout(e.target.value)} required />
       </div>
       <div className="settings-field">
-        <label>Retries</label>
+        <label>{t("settings.instance.http.retries")}</label>
         <input type="number" min={0} value={retries} onChange={(e) => setRetries(e.target.value)} required />
       </div>
       <div className="settings-field">
-        <label>User agent</label>
+        <label>{t("settings.instance.http.user_agent")}</label>
         <input
           type="text"
           value={userAgent}
           onChange={(e) => setUserAgent(e.target.value)}
-          placeholder="Default (wyrm-rss/version)"
+          placeholder={t("settings.instance.http.user_agent_default")}
         />
       </div>
 
       <div className="settings-form-actions">
         <button className="btn btn-primary" type="submit" disabled={update.isPending}>
-          {update.isPending ? "Saving…" : "Save"}
+          {update.isPending ? t("common.saving") : t("common.save")}
         </button>
-        {update.isSuccess && <span className="settings-status settings-status-ok">Saved.</span>}
+        {update.isSuccess && <span className="settings-status settings-status-ok">{t("common.saved")}</span>}
       </div>
       {confirmingPasswordLogin && (
         <ConfirmPanel
-          message="Users without a linked OpenID Connect account will be locked out."
-          confirmLabel="Turn off password login"
+          message={t("settings.instance.sign_in.confirm_turn_off")}
+          confirmLabel={t("settings.instance.sign_in.turn_off_password_login")}
           pending={update.isPending}
           onConfirm={save}
           onCancel={() => setConfirmingPasswordLogin(false)}
@@ -170,11 +164,11 @@ function LocalInstanceForm({ initial }: { initial: LocalInstanceResponse }) {
       {update.isError && (
         <p className="settings-status settings-status-err">
           {needsOidcSignIn
-            ? "Sign in with OpenID Connect again to turn off password login."
-            : "Failed to save."}
+            ? t("settings.instance.sign_in.sign_in_again_error")
+            : t("common.save_failed")}
         </p>
       )}
-      <p className="settings-hint">All changes take effect immediately.</p>
+      <p className="settings-hint">{t("settings.hints.take_effect_immediately")}</p>
     </form>
   );
 }

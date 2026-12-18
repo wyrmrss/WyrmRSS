@@ -1,25 +1,23 @@
 import type { ShortcutAction } from "../types/ShortcutAction";
 
-export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
-  next_post: "Next post",
-  prev_post: "Previous post",
-  next_post_in_feed: "Next post in same feed",
-  prev_post_in_feed: "Previous post in same feed",
-  close_reader: "Close reader",
-  toggle_read: "Mark read / unread",
-  toggle_read_later: "Read later",
-  toggle_archive: "Archive / unarchive",
-  open_original: "Open original",
-  focus_search: "Search",
-  navigate_home: "Navigate to Home",
-  navigate_read_later: "Navigate to Read Later",
-  navigate_archive: "Navigate to Archive",
-  navigate_radar: "Navigate to Radar",
-  show_help: "Show shortcuts",
-};
-
 // Display order for the settings tab and the help dialog.
-export const SHORTCUT_ACTIONS = Object.keys(SHORTCUT_LABELS) as ShortcutAction[];
+export const SHORTCUT_ACTIONS: ShortcutAction[] = [
+  "next_post",
+  "prev_post",
+  "next_post_in_feed",
+  "prev_post_in_feed",
+  "close_reader",
+  "toggle_read",
+  "toggle_read_later",
+  "toggle_archive",
+  "open_original",
+  "focus_search",
+  "navigate_home",
+  "navigate_read_later",
+  "navigate_archive",
+  "navigate_radar",
+  "show_help",
+];
 
 const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta"]);
 
@@ -39,24 +37,6 @@ export function keyFromEvent(e: KeyboardEvent): string | null {
   const shift = e.shiftKey && (isLetter || isNamedKey);
   const modifiers = [e.ctrlKey && "ctrl", e.altKey && "alt", e.metaKey && "meta", shift && "shift"].filter(Boolean);
   return [...modifiers, key].join("+");
-}
-
-const KEY_NAMES: Record<string, string> = {
-  ctrl: "Ctrl",
-  alt: "Alt",
-  meta: "Meta",
-  shift: "Shift",
-  Plus: "+",
-  Escape: "Esc",
-  ArrowUp: "↑",
-  ArrowDown: "↓",
-  ArrowLeft: "←",
-  ArrowRight: "→",
-};
-
-/** Splits a stored key for display, e.g. "shift+j" → ["Shift", "J"]. */
-export function keyLabels(key: string): string[] {
-  return key.split("+").map((part) => KEY_NAMES[part] ?? (part.length === 1 ? part.toUpperCase() : part));
 }
 
 /** True for keypresses meant for something else: a text field, a dialog, or an IME. */

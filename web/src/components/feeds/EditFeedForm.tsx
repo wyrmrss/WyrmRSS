@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUpdateFeed } from "../../hooks/useFeeds";
 import { useFolders } from "../../hooks/useFolders";
@@ -13,6 +14,7 @@ import { DisplayModeSelect } from "./DisplayModeSelect";
 import { ToggleOption } from "../common/ToggleOption";
 import type { DisplayMode } from "../../types/DisplayMode";
 import { IS_TOUCH } from "../../utils/utils";
+import { errorMessage } from "../../utils/error";
 
 interface Props {
   feed: Feed;
@@ -20,6 +22,7 @@ interface Props {
 }
 
 export function EditFeedForm({ feed, onClose }: Props) {
+  const { t } = useTranslation();
   const [title, setTitle] = useState(feed.title);
   const [url, setUrl] = useState(feed.url);
   const [ttl, setTtl] = useState(String(feed.ttl));
@@ -114,21 +117,21 @@ export function EditFeedForm({ feed, onClose }: Props) {
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Title"
+        placeholder={t("form.feed.title_placeholder")}
         required
         autoFocus={!IS_TOUCH}
       />
       <input
         value={url}
         onChange={(e) => setUrl(e.target.value)}
-        placeholder="Feed URL"
+        placeholder={t("form.feed.url_placeholder")}
         type="url"
         required
       />
       <input
         value={ttl}
         onChange={(e) => setTtl(e.target.value.replace(/\D/g, ""))}
-        placeholder="Refresh (min)"
+        placeholder={t("form.feed.refresh_placeholder")}
         type="number"
         min={1}
         required
@@ -141,11 +144,11 @@ export function EditFeedForm({ feed, onClose }: Props) {
         onChange={setPaused}
         title={
           pausedBy
-            ? `Paused while the ${pausedBy} integration is off`
-            : "Paused feeds are not polled; existing posts stay"
+            ? t("form.feed.paused_by_integration", { integration: pausedBy })
+            : t("form.feed.pause_hint")
         }
       >
-        Pause updates
+        {t("form.feed.pause")}
       </ToggleOption>
       <div className="url-filters">
         {urlFilters.map((filter, i) => (
@@ -153,10 +156,18 @@ export function EditFeedForm({ feed, onClose }: Props) {
             <input
               value={filter}
               onChange={(e) => updateFilter(i, e.target.value)}
-              placeholder="e.g. title:sponsored"
-              title="Matches are excluded; start with + to keep only matches. Scope with url: title: content:, no prefix matches everywhere."
+              placeholder={t("form.feed.filter_placeholder")}
+              title={t("form.feed.filter_hint")}
             />
-            <button type="button" className="btn-remove-filter" onClick={() => removeFilter(i)}>×</button>
+            <button
+              type="button"
+              className="btn-remove-filter"
+              onClick={() => removeFilter(i)}
+              aria-label={t("form.feed.remove_filter")}
+              title={t("form.feed.remove_filter")}
+            >
+              ×
+            </button>
           </div>
         ))}
         <button
@@ -164,32 +175,32 @@ export function EditFeedForm({ feed, onClose }: Props) {
           className="btn btn-ghost"
           onClick={() => setUrlFilters([...urlFilters, ""])}
         >
-          Add filter
+          {t("form.feed.add_filter")}
         </button>
       </div>
       <div className="feed-webhooks-section">
-        <span className="feed-webhooks-label">Webhooks</span>
+        <span className="feed-webhooks-label">{t("form.feed.webhooks.label")}</span>
         <FeedWebhooks
           all={attachedWebhooks}
           selected={selectedWebhooks}
           onToggle={toggleWebhook}
         />
       </div>
-      {update.isError && <div className="form-error">{update.error.message}</div>}
+      {update.isError && <div className="form-error">{errorMessage(update.error)}</div>}
       <div className="entity-form-actions">
         <button
           className="btn btn-primary"
           type="submit"
           disabled={saving}
         >
-          {saving ? "Saving…" : "Save"}
+          {saving ? t("common.saving") : t("common.save")}
         </button>
         <button
           className="btn btn-ghost"
           type="button"
           onClick={onClose}
         >
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     </form>

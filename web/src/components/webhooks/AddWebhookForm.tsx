@@ -1,14 +1,17 @@
 import { type SubmitEvent, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useCreateWebhook } from "../../hooks/useWebhooks";
 import type { CreateWebhook } from "../../types/CreateWebhook";
 import type { WebhookKind } from "../../types/WebhookKind";
 import { DEFAULT_WEBHOOK_TEMPLATE } from "../../utils/webhook";
+import { errorMessage } from "../../utils/error";
 
 interface Props {
   onClose: () => void;
 }
 
 export function AddWebhookForm({ onClose }: Props) {
+  const { t } = useTranslation();
   const [name, setName] = useState("");
   const [kind, setKind] = useState<WebhookKind>("discord");
   const [url, setUrl] = useState("");
@@ -37,19 +40,19 @@ export function AddWebhookForm({ onClose }: Props) {
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="Name"
+        placeholder={t("form.webhook.name_placeholder")}
         required
         autoFocus
       />
       <select value={kind} onChange={(e) => selectKind(e.target.value as WebhookKind)}>
         <option value="discord">Discord</option>
         <option value="slack">Slack</option>
-        <option value="custom">Custom</option>
+        <option value="custom">{t("webhook.kind.custom")}</option>
       </select>
       <input
         value={url}
         onChange={(e) => setUrl(e.target.value)}
-        placeholder="Webhook URL"
+        placeholder={t("form.webhook.url_placeholder")}
         type="url"
         required
       />
@@ -59,26 +62,26 @@ export function AddWebhookForm({ onClose }: Props) {
             className="webhook-template"
             value={template}
             onChange={(e) => setTemplate(e.target.value)}
-            placeholder="JSON payload template"
+            placeholder={t("form.webhook.template_placeholder")}
             rows={8}
             spellCheck={false}
           />
           <p className="form-hint">
-            Variables: <code>{"${feed.title}"}</code> <code>{"${feed.url}"}</code>{" "}
+            {t("form.webhook.variables")} <code>{"${feed.title}"}</code> <code>{"${feed.url}"}</code>{" "}
             <code>{"${feed.folder}"}</code> <code>{"${posts}"}</code>{" "}
             <code>{"${posts_count}"}</code>
           </p>
         </>
       )}
       {create.isError && (
-        <p className="form-error">{(create.error as Error).message}</p>
+        <p className="form-error">{errorMessage(create.error)}</p>
       )}
       <div className="entity-form-actions">
         <button className="btn btn-primary" type="submit" disabled={create.isPending}>
-          {create.isPending ? "Adding…" : "Add"}
+          {create.isPending ? t("common.adding") : t("common.add")}
         </button>
         <button className="btn btn-ghost" type="button" onClick={onClose}>
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     </form>

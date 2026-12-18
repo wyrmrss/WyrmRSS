@@ -1,9 +1,10 @@
 import { type SubmitEvent, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { login } from "../../api/auth";
 import { useDemoMode } from "../../hooks/useSettings";
 import { ENDPOINTS } from "../../utils/api";
 import { AUTH } from "../../utils/constants";
-import { ApiError, throwApiError } from "../../utils/error";
+import { errorMessage, throwApiError } from "../../utils/error";
 import { PasswordInput } from "../common/PasswordInput";
 
 interface SignInFormProps {
@@ -15,6 +16,7 @@ interface SignInFormProps {
 
 /** Signs in with a username and password, or with OpenID Connect. */
 export function SignInForm({ passwordEnabled, oidcEnabled, callbackError }: SignInFormProps) {
+  const { t } = useTranslation();
   const demoMode = useDemoMode();
   const [username, setUsername] = useState(demoMode ? AUTH.demoUsername : "");
   const [password, setPassword] = useState(demoMode ? AUTH.demoPassword : "");
@@ -33,7 +35,7 @@ export function SignInForm({ passwordEnabled, oidcEnabled, callbackError }: Sign
       }
       await throwApiError(response);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "Unable to reach the server. Please try again.");
+      setError(errorMessage(e));
     }
     setSubmitting(false);
   }
@@ -52,7 +54,7 @@ export function SignInForm({ passwordEnabled, oidcEnabled, callbackError }: Sign
       {passwordEnabled && (
         <>
           <label className="setup-field">
-            Username
+            {t("username.label")}
             <input
               value={username}
               onChange={(e) => setUsername(e.target.value)}
@@ -62,7 +64,7 @@ export function SignInForm({ passwordEnabled, oidcEnabled, callbackError }: Sign
             />
           </label>
           <label className="setup-field">
-            Password
+            {t("password.label")}
             <PasswordInput
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -71,7 +73,7 @@ export function SignInForm({ passwordEnabled, oidcEnabled, callbackError }: Sign
             />
           </label>
           <button type="submit" className="btn btn-primary" disabled={submitting || !ready}>
-            {submitting ? "Signing in…" : "Sign in"}
+            {submitting ? t("form.sign_in.signing_in") : t("form.sign_in.button")}
           </button>
         </>
       )}
@@ -80,10 +82,10 @@ export function SignInForm({ passwordEnabled, oidcEnabled, callbackError }: Sign
           type="button"
           className={passwordEnabled ? "btn" : "btn btn-primary"}
           disabled={submitting || demoMode}
-          title={demoMode ? "Unavailable in demo" : undefined}
+          title={demoMode ? t("form.sign_in.oidc_demo_unavailable") : undefined}
           onClick={() => window.location.assign(oidcHref)}
         >
-          Sign in with OpenID Connect
+          {t("form.sign_in.oidc_button")}
         </button>
       )}
       {error && <p className="api-key-error" role="alert">{error}</p>}

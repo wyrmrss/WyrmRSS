@@ -27,7 +27,7 @@ use diesel::prelude::*;
 use diesel_async::RunQueryDsl;
 use wyrm_utils::{
     config::WyrmStartupConfig,
-    error::{DatabaseError, WyrmError},
+    error::{DatabaseError, ServerError, WyrmError},
 };
 
 /// A migrated database in a uniquely named temp file, plus its pool.
@@ -445,7 +445,7 @@ async fn feed_health_preserves_success_and_ignores_stale_results() {
     assert_eq!(success.last_modified.as_deref(), Some("yesterday"));
 
     let failed_poll: wyrm_utils::result::WyrmResult<()> =
-        Err(WyrmError::WorkerError("boom".into()));
+        Err(ServerError::Worker("boom".into()).into());
     let failed = Feed::update(
         &db.pool,
         FeedUpdateForm::from_poll_result(&feed, &failed_poll),
@@ -453,7 +453,7 @@ async fn feed_health_preserves_success_and_ignores_stale_results() {
     .await
     .unwrap();
     assert_eq!(failed.last_fetched_at, success.last_fetched_at);
-    assert_eq!(failed.last_error.as_deref(), Some("Fetch failed"));
+    assert_eq!(failed.last_error.as_deref(), Some("feed.fetch_failed"));
     assert_eq!(failed.etag, success.etag);
     assert_eq!(failed.last_modified, success.last_modified);
 

@@ -10,7 +10,7 @@ use wyrm_rss::{
 };
 use wyrm_utils::{
     config::WyrmStartupConfig,
-    error::{DatabaseError, HttpServerError},
+    error::{DatabaseError, ServerError},
     result::WyrmResult,
 };
 
@@ -65,7 +65,7 @@ pub async fn start_server() -> WyrmResult<()> {
     let server = spin_up_http_server(startup_conf, ctx, auth)?;
 
     // actix stops gracefully on SIGTERM, SIGINT or SIGQUIT (Ctrl-C on Windows).
-    server.await.map_err(HttpServerError::RunError)?;
+    server.await.map_err(ServerError::Run)?;
 
     Ok(())
 }
@@ -84,7 +84,7 @@ fn spin_up_http_server(
             .configure(api_routes::config)
     })
     .bind((bind, port))
-    .map_err(HttpServerError::BindError)?
+    .map_err(ServerError::Bind)?
     .run();
 
     Ok(server)

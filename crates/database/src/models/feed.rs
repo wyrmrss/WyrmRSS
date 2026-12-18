@@ -289,7 +289,7 @@ impl FeedUpdateForm {
             is_paused: None,
             display_mode: None,
             last_fetched_at: result.is_ok().then(|| Some(Utc::now())),
-            last_error: Some(result.as_ref().err().map(WyrmError::fetch_error_message)),
+            last_error: Some(result.as_ref().err().map(WyrmError::fetch_error)),
             etag: None,
             last_modified: None,
             expected_url: Some(feed.url.clone()),

@@ -1,8 +1,8 @@
 import { type SubmitEvent, useState } from "react";
-import { hostCredentialErrorMessage } from "../../api/hostCredentials";
+import { useTranslation } from "react-i18next";
 import { useCreateHostCredential } from "../../hooks/useHostCredentials";
 import type { HostCredentialKind } from "../../types/HostCredentialKind";
-import { credentialFieldLabels } from "../../utils/hostCredential";
+import { errorMessage } from "../../utils/error";
 import { CredentialHostHint } from "./CredentialHostHint";
 import { PasswordInput } from "../common/PasswordInput";
 
@@ -11,13 +11,12 @@ interface Props {
 }
 
 export function AddCredentialForm({ onClose }: Props) {
+  const { t } = useTranslation();
   const [host, setHost] = useState("");
   const [kind, setKind] = useState<HostCredentialKind>("basic_auth");
   const [name, setName] = useState("");
   const [secret, setSecret] = useState("");
   const create = useCreateHostCredential();
-
-  const labels = credentialFieldLabels(kind);
 
   function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,38 +28,38 @@ export function AddCredentialForm({ onClose }: Props) {
       <input
         value={host}
         onChange={(e) => setHost(e.target.value)}
-        placeholder="Host, e.g. feeds.example.com"
+        placeholder={t("form.credential.host_placeholder")}
         required
         autoFocus
       />
       <CredentialHostHint />
       <select value={kind} onChange={(e) => setKind(e.target.value as HostCredentialKind)}>
-        <option value="basic_auth">Basic auth</option>
-        <option value="custom_header">Custom header</option>
+        <option value="basic_auth">{t("credential.kind.basic_auth.label")}</option>
+        <option value="custom_header">{t("credential.kind.custom_header.label")}</option>
       </select>
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder={labels.name}
+        placeholder={t(`form.credential.${kind}.name_placeholder`)}
         autoComplete="off"
         required
       />
       <PasswordInput
         value={secret}
         onChange={(e) => setSecret(e.target.value)}
-        placeholder={labels.secret}
+        placeholder={t(`form.credential.${kind}.secret_placeholder`)}
         autoComplete="new-password"
         required
       />
       {create.isError && (
-        <p className="form-error">{hostCredentialErrorMessage(create.error as Error)}</p>
+        <p className="form-error">{errorMessage(create.error)}</p>
       )}
       <div className="entity-form-actions">
         <button className="btn btn-primary" type="submit" disabled={create.isPending}>
-          {create.isPending ? "Adding…" : "Add"}
+          {create.isPending ? t("common.adding") : t("common.add")}
         </button>
         <button className="btn btn-ghost" type="button" onClick={onClose}>
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     </form>

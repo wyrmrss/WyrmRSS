@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import {
   TbChecks,
   TbChevronDown,
@@ -18,11 +19,12 @@ import { RowMenu } from "../common/RowMenu";
 import { Link, useParams } from "react-router";
 import { AddFeedForm } from "./AddFeedForm";
 import { FolderForm } from "../folders/FolderForm";
-import { renameErrorMessage } from "../../api/folders";
+import { errorMessage } from "../../utils/error";
 import type { FolderId } from "../../types/FolderId";
 import type { FeedView } from "../../types/FeedView";
 
 export function FeedList() {
+  const { t } = useTranslation();
   const { feedId, folderId } = useParams();
   const { data: feeds, isLoading } = useFeeds();
   const { data: folders } = useFolders();
@@ -94,13 +96,19 @@ export function FeedList() {
     <FeedItem key={f.id} feed={f} active={feedId === String(f.id)} />
   );
 
+  function emptyMessage(): string {
+    if (searching) return t("search.feeds.no_match");
+    if (hideCaughtUp && feeds?.length) return t("feed.list.all_caught_up");
+    return t("feed.list.empty");
+  }
+
   return (
     <>
       <div className="sidebar-feeds-header">
-        <span>Feeds</span>
+        <span>{t("feed.list.title")}</span>
         <input
           className="sidebar-feeds-search"
-          placeholder="Search…"
+          placeholder={t("search.feeds.placeholder")}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -108,14 +116,14 @@ export function FeedList() {
           className="sidebar-feeds-filter"
           aria-pressed={hideCaughtUp}
           onClick={() => setHideCaughtUp(!hideCaughtUp)}
-          title={hideCaughtUp ? "Hiding caught-up feeds — click to show all" : "Showing all feeds — click to hide caught-up"}
+          title={hideCaughtUp ? t("feed.list.show_all") : t("feed.list.hide_caught_up")}
         >
           {hideCaughtUp ? <TbEyeOff /> : <TbEye />}
         </button>
       </div>
 
       <div className="sidebar-feeds-scroll">
-        {isLoading && <div className="pane-empty">Loading…</div>}
+        {isLoading && <div className="pane-empty">{t("common.loading")}</div>}
         {standalone.map(renderFeed)}
         {groups.map(({ folder, members, unread }) => {
           // While searching, groups with matches stay open so results show.
@@ -129,8 +137,16 @@ export function FeedList() {
                   className="folder-group-chevron"
                   onClick={() => toggleExpanded(folder.id)}
                   aria-expanded={isOpen}
-                  aria-label={isOpen ? `Collapse ${folder.name}` : `Expand ${folder.name}`}
-                  title={isOpen ? `Collapse ${folder.name}` : `Expand ${folder.name}`}
+                  aria-label={
+                    isOpen
+                      ? t("folder.row.collapse", { name: folder.name })
+                      : t("folder.row.expand", { name: folder.name })
+                  }
+                  title={
+                    isOpen
+                      ? t("folder.row.collapse", { name: folder.name })
+                      : t("folder.row.expand", { name: folder.name })
+                  }
                 >
                   {isOpen ? <TbChevronDown /> : <TbChevronRight />}
                 </button>
@@ -138,22 +154,25 @@ export function FeedList() {
                   {isOpen ? <TbFolderOpen /> : <TbFolder />}
                   <span className="folder-group-name">{folder.name}</span>
                   {unread > 0 && (
-                    <span className="folder-group-unread" title={`${unread} unread`}>
+                    <span
+                      className="folder-group-unread"
+                      title={t("folder.row.unread_count", { count: unread })}
+                    >
                       {unread > 999 ? "999+" : unread}
                     </span>
                   )}
                 </Link>
                 <RowMenu
-                  label={`Actions for ${folder.name}`}
+                  label={t("folder.row.actions", { name: folder.name })}
                   items={[
                     {
                       icon: <TbChecks />,
-                      label: "Mark as read",
+                      label: t("folder.row.mark_as_read"),
                       onSelect: () => markRead.mutate({ folder: folder.id }),
                     },
                     {
                       icon: <TbEdit />,
-                      label: "Rename",
+                      label: t("folder.row.rename"),
                       onSelect: () => {
                         // Clear any error left over from a previous rename attempt.
                         update.reset();
@@ -167,10 +186,10 @@ export function FeedList() {
                 <div className="folder-group-rename">
                   <FolderForm
                     initial={folder.name}
-                    submitLabel="Save"
-                    pendingLabel="Saving…"
+                    submitLabel={t("common.save")}
+                    pendingLabel={t("common.saving")}
                     isPending={update.isPending}
-                    error={update.isError ? renameErrorMessage(update.error) : undefined}
+                    error={update.isError ? errorMessage(update.error) : undefined}
                     onSubmit={(name) =>
                       update.mutate(
                         { id: folder.id, body: { name } },
@@ -186,7 +205,7 @@ export function FeedList() {
           );
         })}
         {filtered.length === 0 && !isLoading && (
-          <div className="pane-empty">{hideCaughtUp && feeds?.length ? "All caught up" : "No feeds"}</div>
+          <div className="pane-empty">{emptyMessage()}</div>
         )}
       </div>
 
@@ -194,7 +213,7 @@ export function FeedList() {
         <AddFeedForm onClose={() => setShowAdd(false)} />
       ) : (
         <button className="add-feed-btn" onClick={() => setShowAdd(true)}>
-          + Add Feed
+          + {t("feed.list.add_feed")}
         </button>
       )}
 

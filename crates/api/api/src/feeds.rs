@@ -13,7 +13,10 @@ use database::{
 use std::time::Duration;
 use wyrm_auth::authenticated_user::AuthenticatedUser;
 use wyrm_rss::{icon::is_icon_image, worker::WorkerCommand};
-use wyrm_utils::{error::WyrmError, result::WyrmResult};
+use wyrm_utils::{
+    error::{RequestError, ServerError},
+    result::WyrmResult,
+};
 
 pub async fn get(
     user: AuthenticatedUser,
@@ -82,9 +85,7 @@ pub async fn poll(user: AuthenticatedUser, ctx: Data<WyrmContext>) -> WyrmResult
         let secs_left = (next_allowed_at - Utc::now()).num_seconds().max(0) as u64;
         let mins_left = secs_left.div_ceil(60);
 
-        return Err(WyrmError::TooManyRequests(format!(
-            "feeds were refreshed recently, try again in {mins_left} min"
-        )));
+        return Err(RequestError::RefreshCooldown { minutes: mins_left }.into());
     }
 
     // channel through which worker signals completion
@@ -95,16 +96,14 @@ pub async fn poll(user: AuthenticatedUser, ctx: Data<WyrmContext>) -> WyrmResult
             user_id: user.id,
         })
         .await
-        .map_err(|_| WyrmError::WorkerError("feed worker channel closed".into()))?;
+        .map_err(|_| ServerError::Worker("feed worker channel closed".into()))?;
 
     // Waits up to the HTTP timeout, then the poll keeps running in the background.
     let http_timeout = ctx.local_instance.read()?.http_timeout_secs;
     match tokio::time::timeout(Duration::from_secs(http_timeout as u64), rx).await {
         Ok(Ok(())) => Ok(HttpResponse::Ok().finish()),
         // The worker task ended without replying.
-        Ok(Err(_)) => Err(WyrmError::WorkerError(
-            "feed poll ended without replying".into(),
-        )),
+        Ok(Err(_)) => Err(ServerError::Worker("feed poll ended without replying".into()).into()),
         Err(_) => Ok(HttpResponse::Accepted().finish()),
     }
 }

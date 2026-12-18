@@ -44,7 +44,7 @@ impl WyrmContext {
     /// Deny request if server is running in demo mode.
     pub fn deny_in_demo(&self) -> WyrmResult<()> {
         if self.run_as_demo {
-            return Err(wyrm_utils::error::WyrmError::DemoRestricted);
+            return Err(wyrm_utils::error::RequestError::DemoRestricted.into());
         }
         Ok(())
     }

@@ -1,9 +1,11 @@
 import { type SubmitEvent, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useCreateFeed } from "../../hooks/useFeeds";
 import { FolderCombobox } from "../folders/FolderCombobox";
 import { DisplayModeSelect } from "./DisplayModeSelect";
 import type { DisplayMode } from "../../types/DisplayMode";
 import type { Feed } from "../../types/Feed";
+import { errorMessage } from "../../utils/error";
 
 interface Props {
   onClose: () => void;
@@ -14,6 +16,7 @@ interface Props {
 }
 
 export function AddFeedForm({ onClose, onCreated, initialTitle = "", initialUrl = "" }: Props) {
+  const { t } = useTranslation();
   const [title, setTitle] = useState(initialTitle);
   const [url, setUrl] = useState(initialUrl);
   const [ttl, setTtl] = useState("");
@@ -50,21 +53,21 @@ export function AddFeedForm({ onClose, onCreated, initialTitle = "", initialUrl 
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Title"
+        placeholder={t("form.feed.title_placeholder")}
         required
         autoFocus
       />
       <input
         value={url}
         onChange={(e) => setUrl(e.target.value)}
-        placeholder="Feed URL"
+        placeholder={t("form.feed.url_placeholder")}
         type="url"
         required
       />
       <input
         value={ttl}
         onChange={(e) => setTtl(e.target.value.replace(/\D/g, ""))}
-        placeholder="Refresh (min)"
+        placeholder={t("form.feed.refresh_placeholder")}
         type="number"
         min={1}
       />
@@ -76,10 +79,18 @@ export function AddFeedForm({ onClose, onCreated, initialTitle = "", initialUrl 
             <input
               value={filter}
               onChange={(e) => updateFilter(i, e.target.value)}
-              placeholder="e.g. title:sponsored"
-              title="Matches are excluded; start with + to keep only matches. Scope with url: title: content:, no prefix matches everywhere."
+              placeholder={t("form.feed.filter_placeholder")}
+              title={t("form.feed.filter_hint")}
             />
-            <button type="button" className="btn-remove-filter" onClick={() => removeFilter(i)}>×</button>
+            <button
+              type="button"
+              className="btn-remove-filter"
+              onClick={() => removeFilter(i)}
+              aria-label={t("form.feed.remove_filter")}
+              title={t("form.feed.remove_filter")}
+            >
+              ×
+            </button>
           </div>
         ))}
         <button
@@ -87,24 +98,24 @@ export function AddFeedForm({ onClose, onCreated, initialTitle = "", initialUrl 
           className="btn btn-ghost"
           onClick={() => setFilters([...filters, ""])}
         >
-          Add filter
+          {t("form.feed.add_filter")}
         </button>
       </div>
-      {create.isError && <div className="form-error">{create.error.message}</div>}
+      {create.isError && <div className="form-error">{errorMessage(create.error)}</div>}
       <div className="entity-form-actions">
         <button
           className="btn btn-primary"
           type="submit"
           disabled={create.isPending}
         >
-          {create.isPending ? "Adding…" : "Add"}
+          {create.isPending ? t("common.adding") : t("common.add")}
         </button>
         <button
           className="btn btn-ghost"
           type="button"
           onClick={onClose}
         >
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     </form>

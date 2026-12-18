@@ -3,7 +3,7 @@ use argon2::{
     password_hash::{PasswordHasher, PasswordVerifier, phc::PasswordHash},
 };
 use wyrm_utils::{
-    error::{AuthError, WyrmError},
+    error::{AuthError, InputError, WyrmError},
     result::WyrmResult,
 };
 
@@ -14,14 +14,10 @@ const MAX_LENGTH: usize = 128;
 pub fn validate_password(password: &str) -> WyrmResult<()> {
     let length = password.chars().count();
     if length < MIN_LENGTH {
-        return Err(WyrmError::InvalidInput(format!(
-            "password must be at least {MIN_LENGTH} characters"
-        )));
+        return Err(InputError::PasswordTooShort { min: MIN_LENGTH }.into());
     }
     if length > MAX_LENGTH {
-        return Err(WyrmError::InvalidInput(format!(
-            "password must be at most {MAX_LENGTH} characters"
-        )));
+        return Err(InputError::PasswordTooLong { max: MAX_LENGTH }.into());
     }
     Ok(())
 }

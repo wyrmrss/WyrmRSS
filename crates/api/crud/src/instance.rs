@@ -18,7 +18,7 @@ use wyrm_auth::{
 };
 use wyrm_rss::{rsshub, worker::WorkerCommand};
 use wyrm_utils::{
-    error::{AuthError::InvalidSetupToken, DatabaseError::Conflict, WyrmError},
+    error::{AuthError::InvalidSetupToken, ConflictError, WyrmError},
     result::WyrmResult,
 };
 
@@ -124,9 +124,7 @@ pub async fn setup(
     sessions.check_csrf(&req)?;
 
     if LocalInstance::get(&ctx.db_pool).await?.is_setup {
-        return Err(WyrmError::Database(Conflict(
-            "instance already set up".into(),
-        )));
+        return Err(ConflictError::InstanceAlreadySetUp.into());
     }
 
     if !auth.setup_token_matches(&data.token) {

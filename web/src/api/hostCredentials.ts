@@ -3,7 +3,6 @@ import type { HostCredentialId } from "../types/HostCredentialId";
 import type { CreateHostCredential } from "../types/CreateHostCredential";
 import type { UpdateHostCredential } from "../types/UpdateHostCredential";
 import { apiFetch, ENDPOINTS } from "../utils/api";
-import { ApiError } from "../utils/error";
 import { json } from "../utils/response";
 
 export const getHostCredentials = (): Promise<HostCredential[]> =>
@@ -30,13 +29,3 @@ export const deleteHostCredential = (id: HostCredentialId): Promise<HostCredenti
   apiFetch(ENDPOINTS.hostCredentials.delete(id), { method: "DELETE" }).then<HostCredential>(
     json,
   );
-
-/**
- * User-facing message for a failed save. A duplicate host surfaces as a bare
- * 409 "conflict"; validation errors (400) already carry a readable message.
- */
-export function hostCredentialErrorMessage(error: Error): string {
-  return error instanceof ApiError && error.status === 409
-    ? "Credentials for this host already exist."
-    : error.message;
-}

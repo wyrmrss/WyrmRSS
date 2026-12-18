@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use wyrm_utils::{error::WyrmError, result::WyrmResult};
+use wyrm_utils::{error::OpmlError, result::WyrmResult};
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename = "opml")]
@@ -62,13 +62,12 @@ impl Opml {
     }
 
     pub fn from_xml(bytes: &[u8]) -> WyrmResult<Self> {
-        quick_xml::de::from_reader(bytes).map_err(WyrmError::XmlDeserializeError)
+        Ok(quick_xml::de::from_reader(bytes).map_err(OpmlError::Deserialize)?)
     }
 
     pub fn to_xml(&self) -> WyrmResult<String> {
-        quick_xml::se::to_string(self)
-            .map(|xml| format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n{xml}"))
-            .map_err(WyrmError::XmlSerializeError)
+        let xml = quick_xml::se::to_string(self).map_err(OpmlError::Serialize)?;
+        Ok(format!("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n{xml}"))
     }
 }
 

@@ -22,6 +22,7 @@ use wyrm_utils::{
     error::{
         AuthError::{self, RegistrationClosed, UsernameTaken},
         DatabaseError::UniqueViolation,
+        InputError,
         WyrmError,
     },
     result::WyrmResult,
@@ -120,21 +121,17 @@ pub async fn update_password(
     validate_password(&data.new_password)?;
 
     if data.current_password.as_deref() == Some(data.new_password.as_str()) {
-        return Err(WyrmError::InvalidInput(
-            "new password must differ from the current one".into(),
-        ));
+        return Err(InputError::PasswordUnchanged.into());
     }
 
     // OIDC-only users have no password yet, so this sets their first one.
     if let Some(hash) = &local_user.password_hash {
         let current = data
             .current_password
-            .ok_or_else(|| WyrmError::InvalidInput("current password is required".into()))?;
+            .ok_or(InputError::CurrentPasswordRequired)?;
 
         if !verify_password(current, hash.clone()).await {
-            return Err(WyrmError::InvalidInput(
-                "current password is incorrect".into(),
-            ));
+            return Err(InputError::CurrentPasswordIncorrect.into());
         }
     }
 
@@ -180,12 +177,10 @@ pub async fn delete(
 
     match &local_user.password_hash {
         Some(hash) => {
-            let password = data
-                .password
-                .ok_or_else(|| WyrmError::InvalidInput("password is required".into()))?;
+            let password = data.password.ok_or(InputError::PasswordRequired)?;
 
             if !verify_password(password, hash.clone()).await {
-                return Err(WyrmError::InvalidInput("password is incorrect".into()));
+                return Err(InputError::PasswordIncorrect.into());
             }
         }
         None => {
@@ -194,9 +189,7 @@ pub async fn delete(
                 .is_some_and(|typed| typed.trim().eq_ignore_ascii_case(&local_user.username));
 
             if !confirmed {
-                return Err(WyrmError::InvalidInput(
-                    "type your username to confirm".into(),
-                ));
+                return Err(InputError::UsernameNotConfirmed.into());
             }
         }
     }

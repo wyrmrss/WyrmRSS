@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { useResetShortcut, useShortcuts, useUpdateShortcut } from "../../hooks/useShortcuts";
 import type { ShortcutAction } from "../../types/ShortcutAction";
 import type { Shortcuts as ShortcutBindings } from "../../types/Shortcuts";
-import { keyFromEvent, SHORTCUT_ACTIONS, SHORTCUT_LABELS } from "../../utils/shortcuts";
+import { errorMessage } from "../../utils/error";
+import { keyFromEvent, SHORTCUT_ACTIONS } from "../../utils/shortcuts";
 import { ShortcutKeys } from "../common/ShortcutKeys";
 
 interface RowProps {
@@ -11,6 +13,7 @@ interface RowProps {
 }
 
 function ShortcutRow({ action, shortcuts }: RowProps) {
+  const { t } = useTranslation();
   const update = useUpdateShortcut();
   const reset = useResetShortcut();
   const [recording, setRecording] = useState(false);
@@ -31,22 +34,22 @@ function ShortcutRow({ action, shortcuts }: RowProps) {
     setRecording(false);
     const owner = SHORTCUT_ACTIONS.find((other) => other !== action && shortcuts[other] === key);
     if (owner) {
-      setError(`Already used by ${SHORTCUT_LABELS[owner]}`);
+      setError(t("settings.shortcuts.already_used", { action: t(`shortcut.action.${owner}`) }));
       return;
     }
     setError(null);
-    update.mutate({ action, key }, { onError: (err) => setError(err.message) });
+    update.mutate({ action, key }, { onError: (err) => setError(errorMessage(err)) });
   }
 
   function resetToDefault() {
     setError(null);
-    reset.mutate(action, { onError: (err) => setError(err.message) });
+    reset.mutate(action, { onError: (err) => setError(errorMessage(err)) });
   }
 
   return (
     <div>
       <div className="settings-field">
-        <label>{SHORTCUT_LABELS[action]}</label>
+        <label>{t(`shortcut.action.${action}`)}</label>
         {recording ? (
           <button
             className="btn btn-ghost shortcut-recording"
@@ -54,7 +57,7 @@ function ShortcutRow({ action, shortcuts }: RowProps) {
             onKeyDown={record}
             onBlur={() => setRecording(false)}
           >
-            Press a key…
+            {t("settings.shortcuts.recording")}
           </button>
         ) : (
           <span className="shortcut-keys">
@@ -62,10 +65,10 @@ function ShortcutRow({ action, shortcuts }: RowProps) {
           </span>
         )}
         <button className="btn btn-ghost shortcut-btn" onClick={() => setRecording(true)}>
-          Change
+          {t("settings.shortcuts.change")}
         </button>
         <button className="btn btn-ghost shortcut-btn" onClick={resetToDefault}>
-          Reset
+          {t("settings.shortcuts.reset")}
         </button>
       </div>
       {error && <p className="settings-status settings-status-err">{error}</p>}
@@ -74,19 +77,25 @@ function ShortcutRow({ action, shortcuts }: RowProps) {
 }
 
 export function Shortcuts() {
+  const { t } = useTranslation();
   const { data: shortcuts } = useShortcuts();
   if (!shortcuts) return null;
 
   return (
     <div className="settings-section">
-      <h2 className="settings-section-title">Keyboard shortcuts</h2>
+      <h2 className="settings-section-title">{t("settings.shortcuts.title")}</h2>
       <p className="settings-hint shortcut-intro-hint">
-        Press <ShortcutKeys shortcut={shortcuts.show_help} /> anywhere to see all shortcuts.
+        <Trans
+          i18nKey="settings.shortcuts.intro_hint"
+          components={{ shortcut: <ShortcutKeys shortcut={shortcuts.show_help} /> }}
+        />
       </p>
       {SHORTCUT_ACTIONS.map((action) => (
         <ShortcutRow key={action} action={action} shortcuts={shortcuts} />
       ))}
-      <p className="settings-hint shortcut-footer-hint">Press Escape to cancel. Reset restores the default key.</p>
+      <p className="settings-hint shortcut-footer-hint">
+        {t("settings.shortcuts.cancel_hint")} {t("settings.shortcuts.reset_hint")}
+      </p>
     </div>
   );
 }

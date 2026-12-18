@@ -12,7 +12,7 @@ use database::{
 };
 use serde::Deserialize;
 use wyrm_auth::authenticated_user::AuthenticatedUser;
-use wyrm_utils::{error::WyrmError, result::WyrmResult};
+use wyrm_utils::{error::WebhookError, result::WyrmResult};
 use wyrm_webhook as webhook;
 
 #[derive(Deserialize, ts_rs::TS)]
@@ -41,7 +41,7 @@ pub async fn create(
     ctx.deny_in_demo()?;
 
     webhook::validate(&data.kind, data.payload_template.as_deref())
-        .map_err(|e| WyrmError::WebhookTemplate(e.to_string()))?;
+        .map_err(|e| WebhookError::InvalidTemplate(e.to_string()))?;
 
     let url = ctx.url_resolver()?.normalize(&data.url)?;
 
@@ -71,7 +71,7 @@ pub async fn update(
     // so only re-validate when the caller supplies a new one.
     if let Some(template) = &data.payload_template {
         webhook::validate(&data.kind, Some(template))
-            .map_err(|e| WyrmError::WebhookTemplate(e.to_string()))?;
+            .map_err(|e| WebhookError::InvalidTemplate(e.to_string()))?;
     }
 
     let url = data

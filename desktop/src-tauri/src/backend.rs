@@ -20,7 +20,7 @@ use wyrm_rss::{
 };
 use wyrm_utils::{
     config::WyrmStartupConfig,
-    error::{DatabaseError, HttpServerError},
+    error::{DatabaseError, ServerError},
 };
 
 /// Content Security Policy for the frontend.
@@ -188,7 +188,7 @@ pub async fn bootstrap(
         )
     })
     .listen(listener)
-    .map_err(HttpServerError::BindError)
+    .map_err(ServerError::Bind)
     .map_err(wyrm_utils::error::WyrmError::from)?
     .run();
 

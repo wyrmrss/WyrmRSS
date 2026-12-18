@@ -1,4 +1,4 @@
-use wyrm_utils::{error::WyrmError, result::WyrmResult};
+use wyrm_utils::{error::InputError, result::WyrmResult};
 
 const MIN_LENGTH: usize = 3;
 const MAX_LENGTH: usize = 32;
@@ -13,9 +13,11 @@ pub fn normalize_username(input: &str) -> WyrmResult<String> {
         .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
 
     if !valid_length || !valid_characters {
-        return Err(WyrmError::InvalidInput(
-            "username must be 3 to 32 characters: letters, digits and _".into(),
-        ));
+        return Err(InputError::InvalidUsername {
+            min: MIN_LENGTH,
+            max: MAX_LENGTH,
+        }
+        .into());
     }
     Ok(username)
 }
@@ -23,6 +25,7 @@ pub fn normalize_username(input: &str) -> WyrmResult<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use wyrm_utils::error::WyrmError;
 
     #[test]
     fn accepts_and_normalizes_valid_usernames() {

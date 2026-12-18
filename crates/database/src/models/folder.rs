@@ -7,7 +7,10 @@ use crate::{
 use diesel::{define_sql_function, prelude::*};
 use diesel_async::RunQueryDsl;
 use serde::Serialize;
-use wyrm_utils::{error::WyrmError, result::WyrmResult};
+use wyrm_utils::{
+    error::{InputError, WyrmError},
+    result::WyrmResult,
+};
 
 define_sql_function! {
     /// Postgres LOWER(), used for case-insensitive folder lookups so casing
@@ -142,7 +145,7 @@ impl Folder {
 fn normalize_name(name: &str) -> WyrmResult<&str> {
     let name = name.trim();
     if name.is_empty() {
-        return Err(WyrmError::EmptyFolderName);
+        return Err(InputError::EmptyFolderName.into());
     }
     Ok(name)
 }
@@ -209,7 +212,7 @@ mod tests {
         assert!(
             matches!(
                 Folder::resolve_or_create(&pool, UserId(1), "   ").await,
-                Err(WyrmError::EmptyFolderName)
+                Err(WyrmError::InvalidInput(InputError::EmptyFolderName))
             ),
             "blank name should be rejected"
         );

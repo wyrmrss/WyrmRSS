@@ -1,5 +1,8 @@
-use crate::{error::WyrmError, result::WyrmResult};
-use config::{Config, ConfigError, Environment, File};
+use crate::{
+    error::{ServerError, WyrmError},
+    result::WyrmResult,
+};
+use config::{Config, Environment, File};
 use serde::Deserialize;
 use smart_default::SmartDefault;
 use std::net::{IpAddr, Ipv4Addr};
@@ -53,14 +56,11 @@ impl WyrmStartupConfig {
     /// `public_url` parsed and validated: an http(s) origin with nothing after host and port.
     pub fn public_url(&self) -> WyrmResult<Url> {
         if self.public_url.trim().is_empty() {
-            return Err(WyrmError::StartupConfigError(ConfigError::Message(
-                "public_url is required".into(),
-            )));
+            return Err(ServerError::Config("public_url is required".into()).into());
         }
 
-        let invalid = |reason: &str| {
-            WyrmError::StartupConfigError(ConfigError::Message(format!("public_url {reason}")))
-        };
+        let invalid =
+            |reason: &str| WyrmError::from(ServerError::Config(format!("public_url {reason}")));
 
         let url = Url::parse(self.public_url.trim()).map_err(|_| invalid("is not a valid URL"))?;
 

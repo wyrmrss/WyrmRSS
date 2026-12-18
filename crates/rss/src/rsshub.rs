@@ -1,6 +1,9 @@
 //! RSSHub routes: stored as rsshub://, resolved against the configured instance at fetch time.
 use reqwest::Url;
-use wyrm_utils::{error::WyrmError, result::WyrmResult};
+use wyrm_utils::{
+    error::{InputError, WyrmError},
+    result::WyrmResult,
+};
 
 pub fn validate_instance(instance: &str) -> WyrmResult<Option<String>> {
     let instance = instance.trim();
@@ -24,9 +27,7 @@ pub fn validate_instance(instance: &str) -> WyrmResult<Option<String>> {
 }
 
 fn invalid_instance() -> WyrmError {
-    WyrmError::InvalidInput(
-        "RSSHub instance must be an HTTP(S) base URL without credentials, query or fragment".into(),
-    )
+    InputError::InvalidRsshubInstance.into()
 }
 
 pub fn is_rsshub_url(url: &str) -> bool {
@@ -50,7 +51,7 @@ pub fn normalize_url(url: &str) -> WyrmResult<String> {
         Some((scheme, route)) if scheme.eq_ignore_ascii_case("rsshub") => {
             Ok(format!("{SCHEME_PREFIX}{}", route.trim_start_matches('/')))
         }
-        _ => Err(WyrmError::InvalidInput("Not an rsshub:// URL".into())),
+        _ => Err(InputError::NotRsshubUrl.into()),
     }
 }
 
@@ -62,26 +63,20 @@ pub fn resolve_url(url: &str, instance: Option<&str>) -> WyrmResult<String> {
 
     // None and a blank instance both mean "not configured".
     let Some(instance) = validate_instance(instance.unwrap_or_default())? else {
-        return Err(WyrmError::InvalidInput(
-            "Set an RSSHub instance in Settings before adding rsshub:// feeds".into(),
-        ));
+        return Err(InputError::RsshubInstanceNotSet.into());
     };
 
     if route.is_empty() || route.starts_with(['?', '#']) {
-        return Err(WyrmError::InvalidInput(
-            "RSSHub route cannot be empty".into(),
-        ));
+        return Err(InputError::EmptyRsshubRoute.into());
     }
 
     let base = Url::parse(&format!("{instance}/")).map_err(|_| invalid_instance())?;
 
-    let resolved = Url::parse(&format!("{instance}/{route}"))
-        .map_err(|_| WyrmError::InvalidInput("Invalid RSSHub route".into()))?;
+    let resolved =
+        Url::parse(&format!("{instance}/{route}")).map_err(|_| InputError::InvalidRsshubRoute)?;
 
     if resolved.origin() != base.origin() || !resolved.path().starts_with(base.path()) {
-        return Err(WyrmError::InvalidInput(
-            "RSSHub route must stay within the configured instance".into(),
-        ));
+        return Err(InputError::RsshubRouteOutsideInstance.into());
     }
     Ok(resolved.into())
 }
