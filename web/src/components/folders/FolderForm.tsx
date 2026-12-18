@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 interface FolderFormProps {
   initial?: string;
@@ -23,6 +24,7 @@ export function FolderForm({
   onSubmit,
   onCancel,
 }: FolderFormProps) {
+  const { t } = useTranslation();
   const [name, setName] = useState(initial);
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -35,7 +37,7 @@ export function FolderForm({
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
-        placeholder="Folder name"
+        placeholder={t("form.folder.name_placeholder")}
         required
         autoFocus
       />
@@ -49,7 +51,7 @@ export function FolderForm({
           {isPending ? pendingLabel : submitLabel}
         </button>
         <button className="btn btn-ghost" type="button" onClick={onCancel}>
-          Cancel
+          {t("common.cancel")}
         </button>
       </div>
     </form>

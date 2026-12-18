@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useFolders } from "../../hooks/useFolders";
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
  * canonical casing.
  */
 export function FolderCombobox({ value, onChange }: Props) {
+  const { t } = useTranslation();
   const { data: folders } = useFolders();
   const [open, setOpen] = useState(false);
   const [dropUp, setDropUp] = useState(false);
@@ -45,8 +47,8 @@ export function FolderCombobox({ value, onChange }: Props) {
         }}
         onFocus={openList}
         onBlur={() => setOpen(false)}
-        placeholder="Folder (optional)"
-        aria-label="Folder"
+        placeholder={t("form.feed.folder.placeholder")}
+        aria-label={t("form.feed.folder.label")}
       />
       {open && (matches.length > 0 || showCreate) && (
         <div className={`folder-combobox-list${dropUp ? " drop-up" : ""}`}>
@@ -75,7 +77,7 @@ export function FolderCombobox({ value, onChange }: Props) {
                 setOpen(false);
               }}
             >
-              Create “{value.trim()}”
+              {t("form.feed.folder.create", { name: value.trim() })}
             </button>
           )}
         </div>

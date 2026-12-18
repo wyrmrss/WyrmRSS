@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { TbDeviceMobile, TbX } from "react-icons/tb";
 import { useDemoMode } from "../../hooks/useSettings";
 import { STORAGE_KEYS } from "../../utils/constants";
@@ -40,6 +41,7 @@ const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent);
  * Chrome's own install dialog when the browser offers one. Dismissal sticks.
  */
 export function DemoInstallHint({ mobile }: { mobile: boolean }) {
+  const { t } = useTranslation();
   const isDemo = useDemoMode();
   const [dismissed, setDismissed] = useState(isDismissed);
   const [canPrompt, setCanPrompt] = useState(installPrompt !== null);
@@ -74,7 +76,7 @@ export function DemoInstallHint({ mobile }: { mobile: boolean }) {
   }
 
   const closeBtn = (
-    <button className="demo-install-close" onClick={dismiss} aria-label="Dismiss" title="Dismiss">
+    <button className="demo-install-close" onClick={dismiss} aria-label={t("demo.install.dismiss")} title={t("demo.install.dismiss")}>
       <TbX />
     </button>
   );
@@ -83,10 +85,10 @@ export function DemoInstallHint({ mobile }: { mobile: boolean }) {
     return (
       <div className="demo-install demo-install--desktop">
         {closeBtn}
-        <img className="demo-install-qr" src="/demo-qr.svg" alt="QR code for the demo" />
+        <img className="demo-install-qr" src="/demo-qr.svg" alt={t("demo.install.qr_alt")} />
         <div className="demo-install-text">
-          <strong>Try it on your phone</strong>
-          <span>Scan to open the demo, then Add to Home Screen for the app version.</span>
+          <strong>{t("demo.install.title")}</strong>
+          <span>{t("demo.install.scan")}</span>
         </div>
       </div>
     );
@@ -97,14 +99,14 @@ export function DemoInstallHint({ mobile }: { mobile: boolean }) {
       <TbDeviceMobile />
       <span className="demo-install-text">
         {canPrompt
-          ? "Install WyrmRSS for the full app experience."
+          ? t("demo.install.prompt")
           : isIos
-            ? "Tap Share → Add to Home Screen for the app version."
-            : "Use your browser menu → Add to Home Screen for the app version."}
+            ? t("demo.install.ios")
+            : t("demo.install.browser_menu")}
       </span>
       {canPrompt && (
         <button className="demo-install-btn" onClick={install}>
-          Install
+          {t("demo.install.button")}
         </button>
       )}
       {closeBtn}

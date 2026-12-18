@@ -1,10 +1,12 @@
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { TbX } from "react-icons/tb";
 import { useShortcutHandler, useShortcuts } from "../../hooks/useShortcuts";
-import { SHORTCUT_ACTIONS, SHORTCUT_LABELS } from "../../utils/shortcuts";
+import { SHORTCUT_ACTIONS } from "../../utils/shortcuts";
 import { ShortcutKeys } from "../common/ShortcutKeys";
 
 export function ShortcutsHelp() {
+  const { t } = useTranslation();
   const { data: shortcuts } = useShortcuts();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -23,8 +25,13 @@ export function ShortcutsHelp() {
     <dialog className="shortcuts-help" ref={dialogRef} tabIndex={-1} onClick={closeOnBackdropClick}>
       <div className="shortcuts-help-content">
         <div className="shortcuts-help-header">
-          <h2 className="settings-section-title">Keyboard shortcuts</h2>
-          <button className="pane-reader-close" onClick={() => dialogRef.current?.close()} aria-label="Close" title="Close">
+          <h2 className="settings-section-title">{t("shortcut.help.title")}</h2>
+          <button
+            className="pane-reader-close"
+            onClick={() => dialogRef.current?.close()}
+            aria-label={t("common.close")}
+            title={t("common.close")}
+          >
             <TbX />
           </button>
         </div>
@@ -32,7 +39,7 @@ export function ShortcutsHelp() {
           <dl className="shortcuts-help-list">
             {SHORTCUT_ACTIONS.map((action) => (
               <div key={action} className="shortcuts-help-row">
-                <dt>{SHORTCUT_LABELS[action]}</dt>
+                <dt>{t(`shortcut.action.${action}`)}</dt>
                 <dd><ShortcutKeys shortcut={shortcuts[action]} /></dd>
               </div>
             ))}

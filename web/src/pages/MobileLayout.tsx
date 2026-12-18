@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation, useNavigate, useParams } from "react-router";
 import { TbChevronLeft, TbSettings } from "react-icons/tb";
 import { MobileTabBar } from "../components/layout/MobileTabBar";
@@ -8,6 +9,7 @@ import { FeedAvatar } from "../components/feeds/FeedAvatar";
 import { useScreenTitle } from "../hooks/useScreenTitle";
 
 export function MobileLayout() {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
   // The reader covers the screen on post routes (ReaderPage).
   const { postId } = useParams();
@@ -26,7 +28,7 @@ export function MobileLayout() {
     <div className="layout layout--mobile">
       <header className="mobile-topbar">
         {feed && (
-          <button className="mobile-topbar-btn" onClick={goBack} aria-label="Back">
+          <button className="mobile-topbar-btn" onClick={goBack} aria-label={t("common.back")}>
             <TbChevronLeft />
           </button>
         )}
@@ -45,7 +47,7 @@ export function MobileLayout() {
         <Link
           to="/settings"
           className={`mobile-topbar-btn${onSettings ? " active" : ""}`}
-          aria-label="Settings"
+          aria-label={t("menu.settings")}
           aria-current={onSettings ? "page" : undefined}
         >
           <TbSettings />

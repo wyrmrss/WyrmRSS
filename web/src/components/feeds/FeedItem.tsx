@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { TbChecks, TbPencil, TbPlayerPause, TbPlayerPlay, TbX } from "react-icons/tb";
 import { useDeleteFeed, useSetFeedPaused } from "../../hooks/useFeeds";
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function FeedItem({ feed, active }: Props) {
+  const { t } = useTranslation();
   const deleteFeed = useDeleteFeed();
   const setPaused = useSetFeedPaused();
   const markRead = useMarkRead();
@@ -24,6 +26,12 @@ export function FeedItem({ feed, active }: Props) {
     return <EditFeedForm feed={feed} onClose={() => setEditing(false)} />;
   }
 
+  function pauseLabel(): string {
+    if (pausedBy) return t("feed.row.paused_by_integration", { integration: pausedBy });
+    if (feed.is_paused) return t("feed.row.resume");
+    return t("feed.row.pause");
+  }
+
   return (
     <Link
       to={`/feeds/${feed.id}`}
@@ -31,35 +39,38 @@ export function FeedItem({ feed, active }: Props) {
     >
       <span className="feed-item-title">{feed.title}</span>
       <RowMenu
-        label={`Actions for ${feed.title}`}
+        label={t("feed.row.actions", { title: feed.title })}
         items={[
           {
             icon: feed.is_paused || pausedBy ? <TbPlayerPlay /> : <TbPlayerPause />,
-            label: pausedBy ? `Paused: ${pausedBy} is off` : feed.is_paused ? "Resume feed" : "Pause feed",
+            label: pauseLabel(),
             disabled: pausedBy !== null,
             onSelect: () => setPaused.mutate({ id: feed.id, paused: !feed.is_paused }),
           },
           {
             icon: <TbChecks />,
-            label: "Mark as read",
+            label: t("feed.row.mark_as_read"),
             onSelect: () => markRead.mutate({ feed: feed.id }),
           },
           {
             icon: <TbPencil />,
-            label: "Edit",
+            label: t("common.edit"),
             onSelect: () => setEditing(true),
           },
           {
             icon: <TbX />,
-            label: "Remove",
-            confirmLabel: "Confirm remove?",
+            label: t("feed.row.remove"),
+            confirmLabel: t("feed.row.confirm_remove"),
             danger: true,
             onSelect: () => deleteFeed.mutate(feed.id),
           },
         ]}
       />
       {feed.display_mode !== "radar" && feed.unread_count > 0 && (
-        <span className="feed-item-unread" title={`${feed.unread_count} unread`}>
+        <span
+          className="feed-item-unread"
+          title={t("feed.row.unread_count", { count: feed.unread_count })}
+        >
           {feed.unread_count > 999 ? "999+" : feed.unread_count}
         </span>
       )}

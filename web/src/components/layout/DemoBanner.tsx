@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { TbInfoCircle } from "react-icons/tb";
 import { useDemoMode } from "../../hooks/useSettings";
 import { TIMING } from "../../utils/constants";
@@ -9,6 +10,7 @@ import { TIMING } from "../../utils/constants";
  * text so actions without their own error UI don't fail silently.
  */
 export function DemoBanner() {
+  const { t } = useTranslation();
   const isDemo = useDemoMode();
   const [restricted, setRestricted] = useState(false);
 
@@ -31,7 +33,7 @@ export function DemoBanner() {
   return (
     <div className={`demo-banner${restricted ? " restricted" : ""}`} role="status">
       <TbInfoCircle />
-      <span>{restricted ? "That's disabled in the demo" : "Demo: changes reset nightly"}</span>
+      <span>{restricted ? t("error.request.demo_restricted") : t("demo.banner.notice")}</span>
     </div>
   );
 }

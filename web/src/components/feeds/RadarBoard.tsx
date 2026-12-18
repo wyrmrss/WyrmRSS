@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { FeedAvatar } from "./FeedAvatar";
 import { useFeeds } from "../../hooks/useFeeds";
@@ -13,6 +14,7 @@ import type { FeedView } from "../../types/FeedView";
 // you've visited that feed recently it renders from cache instead of
 // refetching.
 function RadarCard({ feed }: { feed: FeedView }) {
+  const { t } = useTranslation();
   const { unreadOnly } = useUnreadOnly();
   const { data } = usePosts({
     feed_id: feed.id,
@@ -30,12 +32,14 @@ function RadarCard({ feed }: { feed: FeedView }) {
         />
         <span className="radar-card-title">{feed.title}</span>
         <span className="radar-card-count">
-          {feed.unread_count > 999 ? "999+" : feed.unread_count} new
+          {feed.unread_count > 999
+            ? t("page.radar.card.new_count_capped", { max: 999 })
+            : t("page.radar.card.new_count", { count: feed.unread_count })}
         </span>
       </div>
       {latest && (
         <p className="radar-card-snippet">
-          <strong>{latest.title ?? "Untitled"}</strong>
+          <strong>{latest.title ?? t("page.radar.card.untitled")}</strong>
           {latest.description && ` — ${plainTextSnippet(latest.description)}`}
         </p>
       )}
@@ -59,6 +63,7 @@ function RadarRow({ feed }: { feed: FeedView }) {
 }
 
 export function RadarBoard() {
+  const { t } = useTranslation();
   const { data: feeds, isLoading } = useFeeds();
 
   const cards = (feeds ?? [])
@@ -75,15 +80,15 @@ export function RadarBoard() {
   return (
     <div className="pane pane-radar">
       <div className="radar-header">
-        <span>Radar</span>
+        <span>{t("page.radar.title")}</span>
       </div>
-      {isLoading && <div className="pane-empty">Loading…</div>}
+      {isLoading && <div className="pane-empty">{t("common.loading")}</div>}
       {!isLoading && cards.length === 0 && (
-        <div className="pane-empty">Nothing on the radar</div>
+        <div className="pane-empty">{t("page.radar.empty")}</div>
       )}
       {featured.length > 0 && (
         <>
-          {rest.length > 0 && <div className="radar-section-label">Featured</div>}
+          {rest.length > 0 && <div className="radar-section-label">{t("page.radar.featured")}</div>}
           <div className="radar-grid">
             {featured.map((feed) => (
               <RadarCard key={feed.id} feed={feed} />
@@ -93,7 +98,7 @@ export function RadarBoard() {
       )}
       {rest.length > 0 && (
         <>
-          {featured.length > 0 && <div className="radar-section-label">Everything else</div>}
+          {featured.length > 0 && <div className="radar-section-label">{t("page.radar.everything_else")}</div>}
           <div className="radar-list">
             {rest.map((feed) => (
               <RadarRow key={feed.id} feed={feed} />
