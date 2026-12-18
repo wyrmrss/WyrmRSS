@@ -1,4 +1,5 @@
 import { useMemo, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { TbArrowDown, TbRefresh } from "react-icons/tb";
 import { usePullToRefresh } from "../../hooks/usePullToRefresh";
@@ -39,9 +40,13 @@ export function VirtualPostList<T extends { id: number }>({
   openPostId,
   onScrolledPast,
 }: Props<T>) {
+  const { t, i18n } = useTranslation();
+  // The date headers are translated, so rebuild them when the language changes.
+  const language = i18n.language;
   const rows = useMemo(
     () => buildPostListRows(items ?? [], groupDate, hasNextPage ?? false),
-    [items, groupDate, hasNextPage],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, groupDate, hasNextPage, language],
   );
 
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -82,7 +87,7 @@ export function VirtualPostList<T extends { id: number }>({
         </div>
       )}
       <div ref={contentRef}>
-        {isLoading && <div className="pane-empty">Loading…</div>}
+        {isLoading && <div className="pane-empty">{t("common.loading")}</div>}
         {isEmpty && <div className="pane-empty">{emptyMessage}</div>}
         {!isLoading && rows.length > 0 && (
           <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
@@ -127,10 +132,12 @@ function itemRowClass(row: { isGroupFirst: boolean; isGroupLast: boolean }): str
 }
 
 function LoadMoreButton({ onClick, loading }: { onClick: () => void; loading: boolean }) {
+  const { t } = useTranslation();
+
   return (
     <div className="load-more">
       <button className="load-more-btn" onClick={() => onClick()} disabled={loading}>
-        {loading ? "Loading…" : "Load more"}
+        {loading ? t("common.loading") : t("post.list.load_more")}
       </button>
     </div>
   );

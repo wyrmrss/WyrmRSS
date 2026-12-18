@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useOutletContext, useParams } from "react-router";
 import { TbChecks, TbEye, TbEyeOff, TbRefresh } from "react-icons/tb";
 import { usePosts } from "../../hooks/usePosts";
@@ -27,6 +28,7 @@ import type { FolderId } from "../../types/FolderId";
 const groupDate = (post: Post) => post.created_at;
 
 export function PostList() {
+  const { t } = useTranslation();
   const { activePostId, onOpenPost } = useOutletContext<ReaderOutletContext>();
 
   const { feedId, postId, folderId } = useParams();
@@ -93,12 +95,12 @@ export function PostList() {
 
   return (
     <div className="pane pane-posts">
-      <PostsToolbar value={search} onChange={setSearch}>
+      <PostsToolbar value={search} onChange={setSearch} placeholder={t("search.posts.placeholder")}>
         <button
           className="posts-refresh-btn"
           aria-pressed={!unreadOnly}
           onClick={() => setUnreadOnly(!unreadOnly)}
-          title={unreadOnly ? "Unread only — click to show all posts" : "All posts — click to show unread only"}
+          title={unreadOnly ? t("post.list.show_all") : t("post.list.show_unread_only")}
         >
           {unreadOnly ? <TbEyeOff /> : <TbEye />}
         </button>
@@ -107,7 +109,7 @@ export function PostList() {
           className="posts-refresh-btn"
           onClick={() => markRead.mutate(markReadTarget)}
           disabled={markRead.isPending}
-          title="Mark as read"
+          title={t("post.list.mark_all_as_read")}
         >
           <TbChecks />
         </button>
@@ -115,7 +117,11 @@ export function PostList() {
           className="posts-refresh-btn"
           onClick={() => pollFeeds.mutate()}
           disabled={!canRefresh || pollFeeds.isPending || isRefetching || isLoading}
-          title={canRefresh ? "Refresh" : `Refresh in ${formatCountdown(refreshSecsLeft)}`}
+          title={
+            canRefresh
+              ? t("post.list.refresh")
+              : t("post.list.refresh_in", { time: formatCountdown(refreshSecsLeft) })
+          }
         >
           <TbRefresh className={pollFeeds.isPending || isRefetching ? "spinning" : ""} />
         </button>
@@ -127,7 +133,7 @@ export function PostList() {
         fetchNextPage={fetchNextPage}
         isFetchingNextPage={isFetchingNextPage}
         groupDate={groupDate}
-        emptyMessage={unreadOnly && !debouncedSearch ? "All caught up" : "No posts"}
+        emptyMessage={unreadOnly && !debouncedSearch ? t("post.list.all_caught_up") : t("post.list.empty")}
         onRefresh={isMobile && canRefresh ? () => pollFeeds.mutate() : undefined}
         refreshing={pollFeeds.isPending}
         openPostId={activePostId}

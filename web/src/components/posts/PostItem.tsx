@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { isTauri } from "@tauri-apps/api/core";
 import { HiMail, HiMailOpen } from "react-icons/hi";
@@ -31,6 +32,8 @@ interface Props {
 }
 
 export const PostItem = memo(function PostItem({ post, to, active, feed, showFeed = true }: Props) {
+  // Also re-renders the date when the language changes, despite memo.
+  const { t } = useTranslation();
   const { mutate: setRead } = useSetPostRead();
   const { mutate: setBookmarked } = useSetPostBookmarked();
   const { mutate: archivePost } = useArchivePost();
@@ -89,15 +92,17 @@ export const PostItem = memo(function PostItem({ post, to, active, feed, showFee
   }
 
   const mailIcon = post.is_read ? <HiMailOpen /> : <HiMail />;
-  const readLabel = post.is_read ? "Mark as unread" : "Mark as read";
+  const readLabel = post.is_read ? t("post.row.mark_as_unread") : t("post.row.mark_as_read");
 
   const archiveIcon = post.is_archived ? <TbArchiveOff /> : <TbArchive />;
-  const archiveLabel = post.is_archived ? "Unarchive" : "Archive";
+  const archiveLabel = post.is_archived ? t("post.row.unarchive") : t("post.row.archive");
 
   const bookmarkIcon = post.bookmarked ? <TbBookmarkFilled /> : <TbBookmark />;
-  const bookmarkLabel = post.bookmarked ? "Remove from read later" : "Read later";
+  const bookmarkLabel = post.bookmarked
+    ? t("post.row.remove_from_read_later")
+    : t("post.row.read_later");
 
-  const title = <span className="post-item-title">{post.title ?? "Untitled"}</span>;
+  const title = <span className="post-item-title">{post.title ?? t("post.row.untitled")}</span>;
 
   const actions = (
     <span className="post-item-actions">
@@ -115,8 +120,8 @@ export const PostItem = memo(function PostItem({ post, to, active, feed, showFee
         <button
           className="post-item-original"
           onClick={handleOpenOriginal}
-          aria-label="Open original"
-          title="Open original"
+          aria-label={t("post.row.open_original")}
+          title={t("post.row.open_original")}
         >
           <TbArrowUpRight />
         </button>

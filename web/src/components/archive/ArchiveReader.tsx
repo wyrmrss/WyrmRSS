@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { TbArchiveOff } from "react-icons/tb";
 import { useArchivedPost } from "../../hooks/usePosts";
 import { useUnarchivePost } from "../../hooks/usePostMutations";
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function ArchiveReader({ postId, onClose, width }: Props) {
+  const { t } = useTranslation();
   const { data: archive, isLoading } = useArchivedPost(postId ?? undefined);
   const { mutate: unarchive } = useUnarchivePost();
 
@@ -47,8 +49,8 @@ export function ArchiveReader({ postId, onClose, width }: Props) {
       <button
         className="pane-reader-archive archived"
         onClick={unarchiveAndClose}
-        aria-label="Unarchive"
-        title="Unarchive"
+        aria-label={t("archive.reader.unarchive")}
+        title={t("archive.reader.unarchive")}
       >
         <TbArchiveOff />
       </button>
@@ -57,11 +59,11 @@ export function ArchiveReader({ postId, onClose, width }: Props) {
   );
 
   return (
-    <ReaderPane width={width} onClose={onClose} actions={actions} isLoading={isLoading} notFound={!isLoading && !archive} notFoundMessage="Archive not found">
+    <ReaderPane width={width} onClose={onClose} actions={actions} isLoading={isLoading} notFound={!isLoading && !archive} notFoundMessage={t("archive.reader.not_found")}>
       {archive && (
         <div className="post-reader">
           <h1 className="post-reader-title">
-            {archive.title ?? "Untitled"}
+            {archive.title ?? t("archive.reader.untitled")}
             {archive.url && (
               <a
                 ref={originalLinkRef}
@@ -69,8 +71,8 @@ export function ArchiveReader({ postId, onClose, width }: Props) {
                 href={archive.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Open original"
-                title="Open original"
+                aria-label={t("archive.reader.open_original")}
+                title={t("archive.reader.open_original")}
               >
                 ↗
               </a>

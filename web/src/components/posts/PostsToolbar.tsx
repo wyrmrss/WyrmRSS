@@ -4,12 +4,12 @@ import { useShortcutHandler } from "../../hooks/useShortcuts";
 interface Props {
   value: string;
   onChange: (value: string) => void;
-  placeholder?: string;
+  placeholder: string;
   /** More actions displayed after the search input, e.g. a refresh button. */
   children?: React.ReactNode;
 }
 
-export function PostsToolbar({ value, onChange, placeholder = "Search posts…", children }: Props) {
+export function PostsToolbar({ value, onChange, placeholder, children }: Props) {
   const searchRef = useRef<HTMLInputElement>(null);
 
   useShortcutHandler("focus_search", () => searchRef.current?.focus());

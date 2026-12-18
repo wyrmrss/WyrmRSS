@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { TbCode, TbX } from "react-icons/tb";
 import hljs from "highlight.js/lib/core";
 import xml from "highlight.js/lib/languages/xml";
@@ -14,6 +15,7 @@ interface Props {
 
 /** The post's stored HTML as text, before sanitizing. */
 export function PostSource({ html }: Props) {
+  const { t } = useTranslation();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -45,16 +47,28 @@ export function PostSource({ html }: Props) {
 
   return (
     <>
-      <button className="pane-reader-source" onClick={show} aria-label="View source" title="View source">
+      <button
+        className="pane-reader-source"
+        onClick={show}
+        aria-label={t("post.reader.view_source")}
+        title={t("post.reader.view_source")}
+      >
         <TbCode />
       </button>
       <dialog className="shortcuts-help post-source" ref={dialogRef} tabIndex={-1} onClick={closeOnBackdropClick}>
         <div className="shortcuts-help-content">
           <div className="shortcuts-help-header">
-            <h2 className="settings-section-title">Source</h2>
+            <h2 className="settings-section-title">{t("post.source.title")}</h2>
             <div className="post-source-actions">
-              <button className="segmented-btn" onClick={copy}>{copied ? "Copied" : "Copy"}</button>
-              <button className="pane-reader-close" onClick={() => dialogRef.current?.close()} aria-label="Close" title="Close">
+              <button className="segmented-btn" onClick={copy}>
+                {copied ? t("post.source.copied") : t("post.source.copy")}
+              </button>
+              <button
+                className="pane-reader-close"
+                onClick={() => dialogRef.current?.close()}
+                aria-label={t("common.close")}
+                title={t("common.close")}
+              >
                 <TbX />
               </button>
             </div>

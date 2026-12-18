@@ -1,16 +1,18 @@
+import i18n, { formatLocale } from "../i18n";
+
 function formatDate(iso: string | null): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString(formatLocale(), {
     month: "short",
     day: "numeric",
     year: "numeric",
   });
 }
 
-// Date and time in the user's locale, e.g. "Dec 5, 2026, 3:00 AM".
+// Date and time in the chosen language, e.g. "Dec 5, 2026, 3:00 AM".
 export function formatDateTime(iso: string | null): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleString(undefined, {
+  return new Date(iso).toLocaleString(formatLocale(), {
     month: "short",
     day: "numeric",
     year: "numeric",
@@ -27,21 +29,22 @@ export function getDateLabel(iso: string): string {
   yesterday.setDate(today.getDate() - 1);
 
   const formatted = formatDate(iso);
-  if (date.toDateString() === today.toDateString()) return `Today · ${formatted}`;
-  if (date.toDateString() === yesterday.toDateString()) return `Yesterday · ${formatted}`;
+  if (date.toDateString() === today.toDateString()) return `${i18n.t("time.today")} · ${formatted}`;
+  if (date.toDateString() === yesterday.toDateString()) return `${i18n.t("time.yesterday")} · ${formatted}`;
   return formatted;
 }
 
 // Formats an ISO timestamp as a human-readable relative time (e.g. "2h ago", "Never").
 export function formatLastFetched(timestamp: string | undefined): string {
-  if (!timestamp) return "Never";
+  if (!timestamp) return i18n.t("common.never");
+  const relative = new Intl.RelativeTimeFormat(formatLocale(), { style: "narrow" });
   const diff = Date.now() - new Date(timestamp).getTime();
   const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.floor(hours / 24)}d ago`;
+  if (mins < 1) return i18n.t("time.just_now");
+  if (mins < 60) return relative.format(-mins, "minute");
+  if (hours < 24) return relative.format(-hours, "hour");
+  return relative.format(-Math.floor(hours / 24), "day");
 }
 
 // Extracts the video ID from youtube.com and youtu.be URLs; returns null for non-YouTube URLs.

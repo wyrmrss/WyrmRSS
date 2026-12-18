@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { TbArchiveOff } from "react-icons/tb";
 import type { PostArchive } from "../../types/PostArchive";
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export const ArchiveItem = memo(function ArchiveItem({ archive, active }: Props) {
+  const { t } = useTranslation();
   const { mutate: unarchive } = useUnarchivePost();
 
   function handleUnarchive(e: React.MouseEvent) {
@@ -23,11 +25,12 @@ export const ArchiveItem = memo(function ArchiveItem({ archive, active }: Props)
       to={`/archive/${archive.id}`}
       className={`post-item${active ? " active" : ""}`}
     >
-      <span className="post-item-title">{archive.title ?? "Untitled"}</span>
+      <span className="post-item-title">{archive.title ?? t("archive.row.untitled")}</span>
       <button
         className="post-item-archive"
         onClick={handleUnarchive}
-        aria-label="Unarchive"
+        aria-label={t("archive.row.unarchive")}
+        title={t("archive.row.unarchive")}
       >
         <TbArchiveOff />
       </button>

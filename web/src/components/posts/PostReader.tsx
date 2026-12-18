@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { isTauri } from "@tauri-apps/api/core";
 import YouTube from "react-youtube";
 import { TbArchive, TbArchiveOff, TbArrowUpRight, TbBookmark, TbBookmarkFilled } from "react-icons/tb";
@@ -27,6 +28,7 @@ interface Props {
 }
 
 export function PostReader({ postId, onClose, width }: Props) {
+  const { t } = useTranslation();
   const { data: post, isLoading } = usePost(postId ?? undefined);
   const { data: feed } = useFeed(post?.feed_id);
   const { data: folder } = useFolder(feed?.folder_id);
@@ -103,8 +105,8 @@ export function PostReader({ postId, onClose, width }: Props) {
         <button
           className={`pane-reader-read${post.is_read ? "" : " unread"}`}
           onClick={toggleRead}
-          aria-label={post.is_read ? "Mark as unread" : "Mark as read"}
-          title={post.is_read ? "Mark as unread" : "Mark as read"}
+          aria-label={post.is_read ? t("post.reader.mark_as_unread") : t("post.reader.mark_as_read")}
+          title={post.is_read ? t("post.reader.mark_as_unread") : t("post.reader.mark_as_read")}
         >
           {post.is_read ? <HiMailOpen /> : <HiMail />}
         </button>
@@ -112,16 +114,18 @@ export function PostReader({ postId, onClose, width }: Props) {
       <button
         className={`pane-reader-archive${post.is_archived ? " archived" : ""}`}
         onClick={toggleArchived}
-        aria-label={post.is_archived ? "Unarchive" : "Archive"}
-        title={post.is_archived ? "Unarchive" : "Archive"}
+        aria-label={post.is_archived ? t("post.reader.unarchive") : t("post.reader.archive")}
+        title={post.is_archived ? t("post.reader.unarchive") : t("post.reader.archive")}
       >
         {post.is_archived ? <TbArchiveOff /> : <TbArchive />}
       </button>
       <button
         className={`pane-reader-bookmark${post.bookmarked ? " bookmarked" : ""}`}
         onClick={toggleBookmarked}
-        aria-label={post.bookmarked ? "Remove from read later" : "Read later"}
-        title={post.bookmarked ? "Remove from read later" : "Read later"}
+        aria-label={
+          post.bookmarked ? t("post.reader.remove_from_read_later") : t("post.reader.read_later")
+        }
+        title={post.bookmarked ? t("post.reader.remove_from_read_later") : t("post.reader.read_later")}
       >
         {post.bookmarked ? <TbBookmarkFilled /> : <TbBookmark />}
       </button>
@@ -130,12 +134,12 @@ export function PostReader({ postId, onClose, width }: Props) {
   );
 
   return (
-    <ReaderPane width={width} onClose={onClose} actions={actions} isLoading={isLoading} notFound={!isLoading && !post} notFoundMessage="Post not found">
+    <ReaderPane width={width} onClose={onClose} actions={actions} isLoading={isLoading} notFound={!isLoading && !post} notFoundMessage={t("post.reader.not_found")}>
       {post && (
         // Keyed so the open animation replays when switching between cached posts.
         <div className="post-reader" key={post.id}>
           <h1 className="post-reader-title">
-            {post.title ?? "Untitled"}
+            {post.title ?? t("post.reader.untitled")}
             {post.url && (
               // target="_blank" bypasses the desktop link handler; drop it there.
               <a
@@ -144,8 +148,8 @@ export function PostReader({ postId, onClose, width }: Props) {
                 href={post.url}
                 target={isTauri() ? undefined : "_blank"}
                 rel="noopener noreferrer"
-                aria-label="Open original"
-                title="Open original"
+                aria-label={t("post.reader.open_original")}
+                title={t("post.reader.open_original")}
                 onClick={markReadOnOpenOriginal}
                 onAuxClick={(e) => e.button === 1 && markReadOnOpenOriginal()}
               >

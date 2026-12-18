@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { TbX } from "react-icons/tb";
 import { useIsMobile } from "../../hooks/useIsMobile";
 
@@ -8,16 +9,17 @@ interface Props {
   actions?: React.ReactNode;
   isLoading: boolean;
   notFound: boolean;
-  notFoundMessage?: string;
+  notFoundMessage: string;
   children: React.ReactNode;
 }
 
-export function ReaderPane({ width, onClose, actions, isLoading, notFound, notFoundMessage = "Not found", children }: Props) {
+export function ReaderPane({ width, onClose, actions, isLoading, notFound, notFoundMessage, children }: Props) {
+  const { t } = useTranslation();
   const isMobile = useIsMobile();
 
   const content = (
     <div className="pane-scroll">
-      {isLoading && <div className="pane-empty">Loading…</div>}
+      {isLoading && <div className="pane-empty">{t("common.loading")}</div>}
       {!isLoading && notFound && <div className="pane-empty">{notFoundMessage}</div>}
       {!isLoading && !notFound && children}
     </div>
@@ -36,7 +38,12 @@ export function ReaderPane({ width, onClose, actions, isLoading, notFound, notFo
     <div className="pane pane-reader" style={{ width }}>
       <div className="pane-reader-header">
         {actions}
-        <button className="pane-reader-close" onClick={onClose} aria-label="Close reader" title="Close reader">
+        <button
+          className="pane-reader-close"
+          onClick={onClose}
+          aria-label={t("post.reader.close")}
+          title={t("post.reader.close")}
+        >
           <TbX />
         </button>
       </div>

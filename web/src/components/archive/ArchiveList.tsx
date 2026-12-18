@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useOutletContext, useParams } from "react-router";
 import { useArchivedPosts } from "../../hooks/usePosts";
 import { useDebouncedSearch } from "../../hooks/useDebouncedSearch";
@@ -13,6 +14,7 @@ import type { PostArchive } from "../../types/PostArchive";
 const groupDate = (archive: PostArchive) => archive.archived_at;
 
 export function ArchiveList() {
+  const { t } = useTranslation();
   const { activePostId, onOpenPost } = useOutletContext<ReaderOutletContext>();
 
   const { postId } = useParams();
@@ -42,7 +44,7 @@ export function ArchiveList() {
 
   return (
     <div className="pane pane-posts">
-      <PostsToolbar value={search} onChange={setSearch} placeholder="Search archive…" />
+      <PostsToolbar value={search} onChange={setSearch} placeholder={t("search.archive.placeholder")} />
       <VirtualPostList
         items={archives}
         isLoading={isLoading}
@@ -50,7 +52,7 @@ export function ArchiveList() {
         fetchNextPage={fetchNextPage}
         isFetchingNextPage={isFetchingNextPage}
         groupDate={groupDate}
-        emptyMessage="No archived posts"
+        emptyMessage={t("page.archive.empty")}
         openPostId={activePostId}
         renderItem={(archive) => (
           <ArchiveItem

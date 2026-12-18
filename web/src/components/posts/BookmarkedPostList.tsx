@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useOutletContext, useParams } from "react-router";
 import { useBookmarkedPosts } from "../../hooks/usePosts";
 import { useFeeds } from "../../hooks/useFeeds";
@@ -18,6 +19,7 @@ const groupDate = (post: Post) => post.created_at;
 const pathFor = (post: Post) => postPath(post, undefined, undefined, true);
 
 export function BookmarkedPostList() {
+  const { t } = useTranslation();
   const { activePostId, onOpenPost } = useOutletContext<ReaderOutletContext>();
 
   const { postId } = useParams();
@@ -46,7 +48,7 @@ export function BookmarkedPostList() {
 
   return (
     <div className="pane pane-posts">
-      <PostsToolbar value={search} onChange={setSearch} placeholder="Search read later…">
+      <PostsToolbar value={search} onChange={setSearch} placeholder={t("search.read_later.placeholder")}>
         <DensityToggle />
       </PostsToolbar>
       <VirtualPostList
@@ -56,7 +58,7 @@ export function BookmarkedPostList() {
         fetchNextPage={fetchNextPage}
         isFetchingNextPage={isFetchingNextPage}
         groupDate={groupDate}
-        emptyMessage="Nothing saved for later"
+        emptyMessage={t("page.read_later.empty")}
         openPostId={activePostId}
         renderItem={(post) => (
           <PostItem
