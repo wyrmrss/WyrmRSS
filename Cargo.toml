@@ -31,7 +31,6 @@ rust-version = "1.94.1"
 [workspace.dependencies]
 # Web server
 actix-web = "4.13.0"
-actix-web-httpauth = "0.8.2"
 
 # Database
 deadpool = "0.13.0"
