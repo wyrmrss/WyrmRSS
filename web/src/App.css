@@ -1843,7 +1843,7 @@ body.reader-resizing {
 .post-reader {
   margin: auto;
   padding: 32px 40px;
-  max-width: 680px;
+  max-width: 61ch;
   animation: post-reader-in 0.15s ease-out;
 
   @media (prefers-reduced-motion: reduce) {
@@ -1852,12 +1852,12 @@ body.reader-resizing {
 }
 
 .post-reader-title {
-  font-size: 1.22rem;
+  font-size: 1.4rem;
   font-weight: 600;
   color: var(--text-h);
   line-height: 1.3;
   /* Same as the meta's bottom margin, so the meta sits evenly between. */
-  margin: 0 0 24px;
+  margin: 0 0 26px;
 }
 
 /* nowrap keeps the arrow from wrapping onto a line of its own. Padding
@@ -1877,9 +1877,9 @@ body.reader-resizing {
 }
 
 .post-reader-meta {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   color: var(--text);
-  margin-bottom: 24px;
+  margin-bottom: 26px;
   display: flex;
   flex-direction: column;
   line-height: 1.6;
@@ -1943,8 +1943,8 @@ body.reader-resizing {
 }
 
 .post-reader-body {
-  font-size: 0.83rem;
-  line-height: 1.7;
+  font-size: 0.88rem;
+  line-height: 1.8;
   /* Brighter than --text for readability, still softer than headings. */
   color: color-mix(in srgb, var(--text) 35%, var(--text-h));
 
@@ -1961,7 +1961,7 @@ body.reader-resizing {
   h4 { font-size: 1em; }
 
   p {
-    margin: 0 0 1em;
+    margin: 0 0 1.5em;
   }
 
   /* Image links shouldn't get a line under the image. */
