@@ -12,9 +12,11 @@ export const PALETTES = {
 
 export type AccentKey = keyof typeof PALETTES;
 export type Theme = "light" | "dark";
-export type FontSize = "small" | "default" | "large";
+export type GlobalFontSize = "small" | "default" | "large";
 export type Density = "title" | "card";
-/** Card snippet line count; 0 hides the snippet. */
+export type ReaderFontSize = "small" | "default" | "large";
+export type ReaderLineSpacing = "tight" | "default" | "loose";
+export type ReaderContentWidth = "narrow" | "default" | "wide" | "full";
 export type SnippetLines = 0 | 1 | 2 | 3;
 
 export function useTheme() {

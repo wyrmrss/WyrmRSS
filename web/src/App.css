@@ -1058,43 +1058,36 @@ body.reader-resizing {
 /* ── Appearance settings ─────────────────────────────────────── */
 
 .appearance-accents {
+  flex: 1;
   display: flex;
-  gap: 8px;
+  justify-content: space-between;
+  gap: 6px;
 }
 
 .appearance-accent-btn {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
   background: none;
   border: 2px solid transparent;
-  border-radius: 8px;
+  border-radius: 50%;
   cursor: pointer;
-  padding: 8px 10px;
+  padding: 3px;
   transition: border-color 0.15s, background 0.15s;
 
   &:hover {
-    background: var(--accent-bg);
+    background: color-mix(in srgb, var(--dot-color) 15%, transparent);
   }
 
   &.active {
-    border-color: var(--dot-color);
+    border-color: color-mix(in srgb, var(--dot-color) 45%, transparent);
   }
 }
 
 .appearance-accent-dot {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--dot-color);
   display: block;
-}
-
-.appearance-accent-label {
-  font-size: 0.61rem;
-  color: var(--text);
-  text-transform: capitalize;
 }
 
 /* ── Settings tables (feeds / folders / webhooks) ────────────── */
@@ -1843,7 +1836,7 @@ body.reader-resizing {
 .post-reader {
   margin: auto;
   padding: 32px 40px;
-  max-width: 61ch;
+  max-width: var(--reader-max-width, 60ch);
   animation: post-reader-in 0.15s ease-out;
 
   @media (prefers-reduced-motion: reduce) {
@@ -1856,7 +1849,7 @@ body.reader-resizing {
   font-weight: 600;
   color: var(--text-h);
   line-height: 1.3;
-  /* Same as the meta's bottom margin, so the meta sits evenly between. */
+  /* Less then the meta's bottom margin, so title and meta read as one header. */
   margin: 0 0 26px;
 }
 
@@ -1879,7 +1872,7 @@ body.reader-resizing {
 .post-reader-meta {
   font-size: 0.74rem;
   color: var(--text);
-  margin-bottom: 26px;
+  margin-bottom: 30px;
   display: flex;
   flex-direction: column;
   line-height: 1.6;
@@ -1943,8 +1936,8 @@ body.reader-resizing {
 }
 
 .post-reader-body {
-  font-size: 0.88rem;
-  line-height: 1.8;
+  font-size: var(--reader-font-size, 0.88rem);
+  line-height: var(--reader-line-height, 1.8);
   /* Brighter than --text for readability, still softer than headings. */
   color: color-mix(in srgb, var(--text) 35%, var(--text-h));
 

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useTheme, PALETTES } from "../../hooks/useTheme";
 import type { AccentKey } from "../../hooks/useTheme";
+import { useIsMobile } from "../../hooks/useIsMobile";
 import { SegmentedControl } from "../common/SegmentedControl";
 
 export function Appearance() {
@@ -10,21 +11,28 @@ export function Appearance() {
     setTheme,
     accent,
     setAccent,
-    fontSize,
-    setFontSize,
+    globalFontSize,
+    setGlobalFontSize,
     density,
     setDensity,
     snippetLines,
     setSnippetLines,
     hideThumbnails,
     setHideThumbnails,
+    readerFontSize,
+    setReaderFontSize,
+    readerLineSpacing,
+    setReaderLineSpacing,
+    readerContentWidth,
+    setReaderContentWidth,
   } = useTheme();
+  const isMobile = useIsMobile();
 
   return (
     <div className="settings-section">
-      <h2 className="settings-section-title">{t("settings.appearance.theme.title")}</h2>
+      <h2 className="settings-section-title">{t("settings.appearance.global.title")}</h2>
       <div className="settings-field">
-        <label>{t("settings.appearance.theme.mode")}</label>
+        <label>{t("settings.appearance.global.theme")}</label>
         <SegmentedControl
           value={theme}
           onChange={setTheme}
@@ -34,29 +42,28 @@ export function Appearance() {
           ]}
         />
       </div>
-
-      <h2 className="settings-section-title">{t("settings.appearance.accent_color.title")}</h2>
-      <div className="appearance-accents">
-        {(Object.keys(PALETTES) as AccentKey[]).map((key) => (
-          <button
-            key={key}
-            className={`appearance-accent-btn${accent === key ? " active" : ""}`}
-            style={{ "--dot-color": PALETTES[key].light } as React.CSSProperties}
-            onClick={() => setAccent(key)}
-            title={t(`theme.accent.${key}`)}
-          >
-            <span className="appearance-accent-dot" />
-            <span className="appearance-accent-label">{t(`theme.accent.${key}`)}</span>
-          </button>
-        ))}
-      </div>
-
-      <h2 className="settings-section-title">{t("settings.appearance.font.title")}</h2>
       <div className="settings-field">
-        <label>{t("settings.appearance.font.size")}</label>
+        <label>{t("settings.appearance.global.accent_color")}</label>
+        <div className="appearance-accents">
+          {(Object.keys(PALETTES) as AccentKey[]).map((key) => (
+            <button
+              key={key}
+              className={`appearance-accent-btn${accent === key ? " active" : ""}`}
+              style={{ "--dot-color": PALETTES[key][theme] } as React.CSSProperties}
+              onClick={() => setAccent(key)}
+              title={t(`theme.accent.${key}`)}
+              aria-label={t(`theme.accent.${key}`)}
+            >
+              <span className="appearance-accent-dot" />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="settings-field">
+        <label>{t("settings.appearance.global.font_size")}</label>
         <SegmentedControl
-          value={fontSize}
-          onChange={setFontSize}
+          value={globalFontSize}
+          onChange={setGlobalFontSize}
           options={[
             { value: "small", label: t("settings.appearance.font.small") },
             { value: "default", label: t("settings.appearance.font.default") },
@@ -64,6 +71,47 @@ export function Appearance() {
           ]}
         />
       </div>
+      <h2 className="settings-section-title">{t("settings.appearance.reader.title")}</h2>
+      <div className="settings-field">
+        <label>{t("settings.appearance.reader.font_size")}</label>
+        <SegmentedControl
+          value={readerFontSize}
+          onChange={setReaderFontSize}
+          options={[
+            { value: "small", label: t("settings.appearance.font.small") },
+            { value: "default", label: t("settings.appearance.font.default") },
+            { value: "large", label: t("settings.appearance.font.large") },
+          ]}
+        />
+      </div>
+      <div className="settings-field">
+        <label>{t("settings.appearance.reader.line_spacing")}</label>
+        <SegmentedControl
+          value={readerLineSpacing}
+          onChange={setReaderLineSpacing}
+          options={[
+            { value: "tight", label: t("settings.appearance.reader.tight") },
+            { value: "default", label: t("settings.appearance.font.default") },
+            { value: "loose", label: t("settings.appearance.reader.loose") },
+          ]}
+        />
+      </div>
+      {/* The phone reader always fills the screen width. */}
+      {!isMobile && (
+        <div className="settings-field">
+          <label>{t("settings.appearance.reader.content_width")}</label>
+          <SegmentedControl
+            value={readerContentWidth}
+            onChange={setReaderContentWidth}
+            options={[
+              { value: "narrow", label: t("settings.appearance.reader.narrow") },
+              { value: "default", label: t("settings.appearance.font.default") },
+              { value: "wide", label: t("settings.appearance.reader.wide") },
+              { value: "full", label: t("settings.appearance.reader.full") },
+            ]}
+          />
+        </div>
+      )}
       <h2 className="settings-section-title">{t("settings.appearance.post_list.title")}</h2>
       <div className="settings-field">
         <label>{t("settings.appearance.post_list.rows")}</label>

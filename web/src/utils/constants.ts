@@ -1,4 +1,13 @@
-import type { AccentKey, Density, FontSize, SnippetLines, Theme } from "../hooks/useTheme";
+import type {
+  AccentKey,
+  Density,
+  GlobalFontSize,
+  ReaderContentWidth,
+  ReaderFontSize,
+  ReaderLineSpacing,
+  SnippetLines,
+  Theme,
+} from "../hooks/useTheme";
 
 // Values that change app behavior, kept in one place for easy tuning.
 
@@ -7,12 +16,15 @@ import type { AccentKey, Density, FontSize, SnippetLines, Theme } from "../hooks
 export const DEFAULTS = {
   theme: "dark" as Theme,
   accent: "orange" as AccentKey,
-  fontSize: "default" as FontSize,
+  globalFontSize: "default" as GlobalFontSize,
   density: { mobile: "card", desktop: "card" } as Record<"mobile" | "desktop", Density>,
   // Only available in card mode
   snippetLines: 1 as SnippetLines,
   // Only available in card mode
   hideThumbnails: false,
+  readerFontSize: "default" as ReaderFontSize,
+  readerLineSpacing: "default" as ReaderLineSpacing,
+  readerContentWidth: "default" as ReaderContentWidth,
   // Demo visitors share read state, so show everything there.
   unreadOnly: { normal: true, demo: false },
   hideCaughtUp: false,
@@ -23,7 +35,7 @@ export const STORAGE_KEYS = {
   // Also read by the inline script in index.html.
   theme: "theme",
   accent: "accent",
-  fontSize: "font-size",
+  globalFontSize: "font-size",
   density: "post-density",
   snippetLines: "wyrm:snippet-lines",
   hideThumbnails: "wyrm:hide-thumbnails",
@@ -31,6 +43,9 @@ export const STORAGE_KEYS = {
   hideCaughtUp: "wyrm:hide-caught-up",
   demoInstallHintDismissed: "wyrm:demo-install-hint-dismissed",
   readerWidth: "wyrm:reader-width",
+  readerFontSize: "wyrm:reader-font-size",
+  readerLineSpacing: "wyrm:reader-line-spacing",
+  readerContentWidth: "wyrm:reader-content-width",
   language: "wyrm:language",
 };
 
@@ -54,7 +69,14 @@ export const LAYOUT = {
   readerWidthFraction: 0.4,
   readerMinWidthPx: 280,
   readerMaxWidthFraction: 0.65,
-  fontSizes: { small: "15px", default: "18px", large: "21px" } as Record<FontSize, string>,
+  globalFontSizes: { small: "15px", default: "18px", large: "21px" } as Record<GlobalFontSize, string>,
+  // In rem, so reader text also scales with the app font size.
+  readerFontSizes: { small: "0.8rem", default: "0.88rem", large: "1rem" } as Record<ReaderFontSize, string>,
+  readerLineHeights: { tight: "1.6", default: "1.8", loose: "2" } as Record<ReaderLineSpacing, string>,
+  readerContentWidths: { narrow: "52ch", default: "60ch", wide: "72ch", full: "none" } as Record<
+    ReaderContentWidth,
+    string
+  >,
   // Pull distance that triggers a refresh; must stay below MAX_PULL (128) in usePullToRefresh.ts.
   pullToRefreshTriggerPx: 100,
 };

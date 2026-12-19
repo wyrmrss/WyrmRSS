@@ -1,7 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ThemeContext, type ThemeContextValue } from "./ThemeContext";
 import { PALETTES } from "../hooks/useTheme";
-import type { AccentKey, Density, FontSize, SnippetLines, Theme } from "../hooks/useTheme";
+import type {
+  AccentKey,
+  Density,
+  GlobalFontSize,
+  ReaderContentWidth,
+  ReaderFontSize,
+  ReaderLineSpacing,
+  SnippetLines,
+  Theme,
+} from "../hooks/useTheme";
 import { useIsMobile } from "../hooks/useIsMobile";
 import { DEFAULTS, LAYOUT, STORAGE_KEYS } from "../utils/constants";
 
@@ -35,10 +44,10 @@ function getInitialAccent(): AccentKey {
   return DEFAULTS.accent;
 }
 
-function getInitialFontSize(): FontSize {
-  const saved = localStorage.getItem(STORAGE_KEYS.fontSize);
+function getInitialGlobalFontSize(): GlobalFontSize {
+  const saved = localStorage.getItem(STORAGE_KEYS.globalFontSize);
   if (saved === "small" || saved === "default" || saved === "large") return saved;
-  return DEFAULTS.fontSize;
+  return DEFAULTS.globalFontSize;
 }
 
 function getSavedDensity(): Density | null {
@@ -59,14 +68,35 @@ function getInitialHideThumbnails(): boolean {
   return saved === "true";
 }
 
+function getInitialReaderFontSize(): ReaderFontSize {
+  const saved = localStorage.getItem(STORAGE_KEYS.readerFontSize);
+  if (saved && saved in LAYOUT.readerFontSizes) return saved as ReaderFontSize;
+  return DEFAULTS.readerFontSize;
+}
+
+function getInitialReaderLineSpacing(): ReaderLineSpacing {
+  const saved = localStorage.getItem(STORAGE_KEYS.readerLineSpacing);
+  if (saved && saved in LAYOUT.readerLineHeights) return saved as ReaderLineSpacing;
+  return DEFAULTS.readerLineSpacing;
+}
+
+function getInitialReaderContentWidth(): ReaderContentWidth {
+  const saved = localStorage.getItem(STORAGE_KEYS.readerContentWidth);
+  if (saved && saved in LAYOUT.readerContentWidths) return saved as ReaderContentWidth;
+  return DEFAULTS.readerContentWidth;
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(getInitialTheme);
   const [accent, setAccentState] = useState<AccentKey>(getInitialAccent);
-  const [fontSize, setFontSizeState] = useState<FontSize>(getInitialFontSize);
+  const [globalFontSize, setGlobalFontSizeState] = useState<GlobalFontSize>(getInitialGlobalFontSize);
   // Unset until the user picks one, so each device keeps its own default.
   const [savedDensity, setSavedDensity] = useState<Density | null>(getSavedDensity);
   const [snippetLines, setSnippetLinesState] = useState<SnippetLines>(getInitialSnippetLines);
   const [hideThumbnails, setHideThumbnailsState] = useState(getInitialHideThumbnails);
+  const [readerFontSize, setReaderFontSizeState] = useState<ReaderFontSize>(getInitialReaderFontSize);
+  const [readerLineSpacing, setReaderLineSpacingState] = useState<ReaderLineSpacing>(getInitialReaderLineSpacing);
+  const [readerContentWidth, setReaderContentWidthState] = useState<ReaderContentWidth>(getInitialReaderContentWidth);
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -82,13 +112,28 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme]);
 
   useEffect(() => {
-    document.documentElement.style.setProperty("--font-base", LAYOUT.fontSizes[fontSize]);
-    localStorage.setItem(STORAGE_KEYS.fontSize, fontSize);
-  }, [fontSize]);
+    document.documentElement.style.setProperty("--font-base", LAYOUT.globalFontSizes[globalFontSize]);
+    localStorage.setItem(STORAGE_KEYS.globalFontSize, globalFontSize);
+  }, [globalFontSize]);
 
   useEffect(() => {
     document.documentElement.style.setProperty("--snippet-lines", String(snippetLines));
   }, [snippetLines]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--reader-font-size", LAYOUT.readerFontSizes[readerFontSize]);
+    localStorage.setItem(STORAGE_KEYS.readerFontSize, readerFontSize);
+  }, [readerFontSize]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--reader-line-height", LAYOUT.readerLineHeights[readerLineSpacing]);
+    localStorage.setItem(STORAGE_KEYS.readerLineSpacing, readerLineSpacing);
+  }, [readerLineSpacing]);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty("--reader-max-width", LAYOUT.readerContentWidths[readerContentWidth]);
+    localStorage.setItem(STORAGE_KEYS.readerContentWidth, readerContentWidth);
+  }, [readerContentWidth]);
 
   const value: ThemeContextValue = {
     theme,
@@ -99,8 +144,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setAccentState(key);
       localStorage.setItem(STORAGE_KEYS.accent, key);
     },
-    fontSize,
-    setFontSize: (size) => setFontSizeState(size),
+    globalFontSize,
+    setGlobalFontSize: (size) => setGlobalFontSizeState(size),
     density: savedDensity ?? DEFAULTS.density[isMobile ? "mobile" : "desktop"],
     setDensity: (d) => {
       setSavedDensity(d);
@@ -116,6 +161,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setHideThumbnailsState(hide);
       localStorage.setItem(STORAGE_KEYS.hideThumbnails, String(hide));
     },
+    readerFontSize,
+    setReaderFontSize: (size) => setReaderFontSizeState(size),
+    readerLineSpacing,
+    setReaderLineSpacing: (spacing) => setReaderLineSpacingState(spacing),
+    readerContentWidth,
+    setReaderContentWidth: (width) => setReaderContentWidthState(width),
   };
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

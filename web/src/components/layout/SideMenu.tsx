@@ -63,7 +63,7 @@ export function SideMenu() {
             <button
               key={key}
               className={`accent-dot${accent === key ? " active" : ""}`}
-              style={{ "--dot-color": PALETTES[key].light } as React.CSSProperties}
+              style={{ "--dot-color": PALETTES[key][theme] } as React.CSSProperties}
               onClick={() => setAccent(key)}
               title={t(`theme.accent.${key}`)}
             />
