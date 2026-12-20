@@ -45,6 +45,7 @@
   "error.auth.oidc_unavailable": "The identity provider is unavailable.",
   "error.auth.recent_sign_in_required": "Sign in again with OIDC to make this change.",
   "error.auth.registration_closed": "Sign-up is closed on this instance.",
+  "error.auth.sign_in_required": "Sign in required.",
   "error.auth.username_taken": "Username is already taken.",
   "error.conflict.already_exists": "This already exists.",
   "error.conflict.instance_already_set_up": "This instance is already set up.",

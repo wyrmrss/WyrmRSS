@@ -111,9 +111,14 @@ export const ENDPOINTS = {
   },
 } as const;
 
-// Wyrm's nginx, or any proxy in front of it, answers with these when the backend is down.
-// Not 504: the server itself sends that when a manual poll outlasts the HTTP timeout.
-const GATEWAY_ERRORS = new Set([502, 503]);
+
+// A 502 or 503 without an error code is a proxy reporting the backend down.
+// With one, it's Wyrm reporting an error.
+async function isBackendDown(res: Response): Promise<boolean> {
+  if (![502, 503].includes(res.status)) return false;
+  const body = (await res.clone().json().catch(() => undefined)) as { code?: string } | undefined;
+  return !body?.code;
+}
 
 // Every API request goes through here. Adds the CSRF header to non-GET requests,
 // raises "wyrm:unreachable" when the server can't be reached and
@@ -133,7 +138,7 @@ export async function apiFetch(url: string, init: RequestInit = {}): Promise<Res
     }
     throw e;
   }
-  const reachable = !GATEWAY_ERRORS.has(res.status);
+  const reachable = !(await isBackendDown(res));
   window.dispatchEvent(new Event(reachable ? "wyrm:reachable" : "wyrm:unreachable"));
   return res;
 }

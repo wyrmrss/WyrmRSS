@@ -1,11 +1,4 @@
-use actix_web::{
-    Error,
-    FromRequest,
-    HttpMessage,
-    HttpRequest,
-    dev::Payload,
-    error::ErrorUnauthorized,
-};
+use actix_web::{Error, FromRequest, HttpMessage, HttpRequest, dev::Payload};
 use chrono::{DateTime, TimeDelta, Utc};
 use database::{
     models::{
@@ -15,7 +8,10 @@ use database::{
     newtypes::UserId,
 };
 use std::future::{Ready, ready};
-use wyrm_utils::{error::AuthError, result::WyrmResult};
+use wyrm_utils::{
+    error::{AuthError, WyrmError},
+    result::WyrmResult,
+};
 
 /// How and when the current session signed in.
 #[derive(Clone)]
@@ -64,7 +60,7 @@ impl FromRequest for AuthenticatedUser {
             .extensions()
             .get::<AuthenticatedUser>()
             .cloned()
-            .ok_or_else(|| ErrorUnauthorized("Authentication required"));
+            .ok_or_else(|| WyrmError::Auth(AuthError::SignInRequired).into());
 
         ready(result)
     }

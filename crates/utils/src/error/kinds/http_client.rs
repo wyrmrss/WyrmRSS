@@ -1,5 +1,7 @@
 use actix_web::http::StatusCode;
 
+/// Errors from fetching a URL. These never reach a response, hence no code().
+/// Callers map them to an error the user can see, like `FeedError` or `InputError`.
 #[derive(thiserror::Error, Debug)]
 pub enum HttpClientError {
     #[error("http error: {0}")]
@@ -19,12 +21,15 @@ pub enum HttpClientError {
 impl HttpClientError {
     pub fn status(&self) -> StatusCode {
         match self {
-            Self::ClientError(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::ClientError(e) => match e.is_timeout() {
+                true => StatusCode::GATEWAY_TIMEOUT,
+                false => StatusCode::BAD_GATEWAY,
+            },
             Self::InvalidUrl => StatusCode::BAD_REQUEST,
-            Self::MiddlewareError(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::MiddlewareError(_) => StatusCode::BAD_GATEWAY,
             Self::PrivateAddressBlocked => StatusCode::BAD_REQUEST,
-            Self::ResponseTooLarge(_) => StatusCode::INTERNAL_SERVER_ERROR,
-            Self::Unauthorized => StatusCode::INTERNAL_SERVER_ERROR,
+            Self::ResponseTooLarge(_) => StatusCode::BAD_GATEWAY,
+            Self::Unauthorized => StatusCode::BAD_GATEWAY,
         }
     }
 }

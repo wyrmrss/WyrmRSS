@@ -1,5 +1,6 @@
 import i18n from "../i18n";
 import type { WyrmErrorCode } from "../types/WyrmErrorCode";
+import { AUTH } from "./constants";
 
 /** Values for the placeholders in a code's translation, e.g. `{ min: 8 }`. */
 export type ErrorParams = Record<string, string | number>;
@@ -35,5 +36,9 @@ export async function throwApiError(res: Response): Promise<never> {
     | undefined;
   // A write blocked in demo mode (see DemoBanner).
   if (body?.code === "request.demo_restricted") window.dispatchEvent(new Event("wyrm:demo-restricted"));
+  // A 401 without a code comes from a proxy in front of Wyrm.
+  if (body?.code === "auth.sign_in_required" || (res.status === 401 && !body?.code)) {
+    window.dispatchEvent(new Event(AUTH.unauthorizedEvent));
+  }
   throw new ApiError(res.status, body?.code, body?.params);
 }

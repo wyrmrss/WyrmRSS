@@ -56,7 +56,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   }, [callbackError]);
 
   // Listener for unauthorizedEvent (wyrm:unauthorized) set when
-  // API calls return a 401 response (see utils/response.ts).
+  // API calls return auth.sign_in_required (see throwApiError in utils/error.ts).
   useEffect(() => {
     const handle = () => {
       setStatus((current) => ({ methods: current?.methods ?? [], signed_in: false }));

@@ -31,6 +31,8 @@ pub enum AuthError {
     RecentSignInRequired,
     #[error("account registration is closed")]
     RegistrationClosed,
+    #[error("sign-in required")]
+    SignInRequired,
     #[error("username is already taken")]
     UsernameTaken,
 }
@@ -52,6 +54,7 @@ impl AuthError {
             Self::PasswordHashing(_) => StatusCode::INTERNAL_SERVER_ERROR,
             Self::RecentSignInRequired => StatusCode::FORBIDDEN,
             Self::RegistrationClosed => StatusCode::FORBIDDEN,
+            Self::SignInRequired => StatusCode::UNAUTHORIZED,
             Self::UsernameTaken => StatusCode::CONFLICT,
         }
     }
@@ -65,6 +68,7 @@ impl AuthError {
             Self::InvalidSetupToken => Some(WyrmErrorCode::InvalidSetupToken),
             Self::RecentSignInRequired => Some(WyrmErrorCode::RecentSignInRequired),
             Self::RegistrationClosed => Some(WyrmErrorCode::RegistrationClosed),
+            Self::SignInRequired => Some(WyrmErrorCode::SignInRequired),
             Self::UsernameTaken => Some(WyrmErrorCode::UsernameTaken),
             _ => None,
         }

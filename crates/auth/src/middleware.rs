@@ -4,13 +4,12 @@ use actix_web::{
     HttpMessage,
     body::MessageBody,
     dev::{ServiceRequest, ServiceResponse},
-    error::ErrorUnauthorized,
     http::Method,
     middleware::Next,
     web,
 };
 use api_utils::context::WyrmContext;
-use wyrm_utils::error::WyrmError;
+use wyrm_utils::error::{AuthError, WyrmError};
 
 pub async fn middleware(
     req: ServiceRequest,
@@ -27,7 +26,7 @@ pub async fn middleware(
     let sessions = auth.sessions();
 
     let Some(authenticated) = sessions.authenticate(&ctx.db_pool, req.request()).await? else {
-        return Err(ErrorUnauthorized("Authentication required"));
+        return Err(WyrmError::Auth(AuthError::SignInRequired).into());
     };
 
     // Password sessions get a 401 while password login is off. Sign-up still creates one, used
@@ -39,7 +38,7 @@ pub async fn middleware(
         .allow_password_login;
 
     if !auth.session_allowed(&authenticated.user.sign_in, allow_password_login) {
-        return Err(ErrorUnauthorized("Password login disabled"));
+        return Err(WyrmError::Auth(AuthError::SignInRequired).into());
     }
 
     if !safe_method(req.method()) {

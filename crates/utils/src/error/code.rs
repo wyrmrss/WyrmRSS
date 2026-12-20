@@ -27,6 +27,9 @@ pub enum WyrmErrorCode {
     /// Sign-up while registration is closed.
     #[serde(rename = "auth.registration_closed")]
     RegistrationClosed,
+    /// User needs to sign-in.
+    #[serde(rename = "auth.sign_in_required")]
+    SignInRequired,
     /// Another account already has this username.
     #[serde(rename = "auth.username_taken")]
     UsernameTaken,
