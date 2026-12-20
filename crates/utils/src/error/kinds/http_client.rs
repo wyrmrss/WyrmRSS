@@ -12,6 +12,8 @@ pub enum HttpClientError {
     MiddlewareError(#[from] reqwest_middleware::Error),
     #[error("private address blocked")]
     PrivateAddressBlocked,
+    #[error("redirect with credential to {0}")]
+    RedirectWithCredential(String),
     #[error("response body exceeds {0} bytes")]
     ResponseTooLarge(usize),
     #[error("unauthorized")]
@@ -28,6 +30,7 @@ impl HttpClientError {
             Self::InvalidUrl => StatusCode::BAD_REQUEST,
             Self::MiddlewareError(_) => StatusCode::BAD_GATEWAY,
             Self::PrivateAddressBlocked => StatusCode::BAD_REQUEST,
+            Self::RedirectWithCredential(_) => StatusCode::BAD_REQUEST,
             Self::ResponseTooLarge(_) => StatusCode::BAD_GATEWAY,
             Self::Unauthorized => StatusCode::BAD_GATEWAY,
         }

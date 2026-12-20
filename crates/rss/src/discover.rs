@@ -11,11 +11,11 @@
 
 use crate::{http::client::HttpClient, url::UrlResolver};
 use scraper::{Html, Selector};
-use tracing::warn;
+use tracing::debug;
 use wyrm_utils::{
     error::{
         FeedError,
-        HttpClientError::{PrivateAddressBlocked, Unauthorized},
+        HttpClientError::{PrivateAddressBlocked, RedirectWithCredential, Unauthorized},
         WyrmError,
     },
     result::WyrmResult,
@@ -78,13 +78,19 @@ async fn fetch_url(http: &HttpClient, url: &str) -> WyrmResult<FetchedUrl> {
     let bytes = match http.fetch(url).await {
         Ok(fetched) => fetched.body,
         Err(WyrmError::HttpClient(Unauthorized)) => {
+            debug!("{url} refused the request as unauthorized");
             return Err(FeedError::Unauthorized.into());
         }
         Err(WyrmError::HttpClient(PrivateAddressBlocked)) => {
+            debug!("{url} resolves to a private address, blocked");
             return Err(FeedError::PrivateAddressBlocked.into());
         }
+        Err(WyrmError::HttpClient(RedirectWithCredential(loc))) => {
+            debug!("{url} redirected to {loc}, credential not sent");
+            return Err(FeedError::RedirectWithCredential.into());
+        }
         Err(e) => {
-            warn!("feed discovery: could not fetch {url}: {e}");
+            debug!("could not fetch {url}: {e}");
             return Ok(FetchedUrl::None);
         }
     };

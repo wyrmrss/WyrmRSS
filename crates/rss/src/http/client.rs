@@ -7,12 +7,12 @@ use super::{
 };
 use bytes::{Bytes, BytesMut};
 use database::models::host_credential::{HostCredential, HostCredentialKind};
-use reqwest::{Response, StatusCode, Url, header};
+use reqwest::{Response, StatusCode, Url, header, redirect::Policy};
 use reqwest_middleware::{ClientBuilder, ClientWithMiddleware};
 use reqwest_retry::{RetryTransientMiddleware, policies::ExponentialBackoff};
 use reqwest_ssrf_guard::Acl;
 use std::{collections::HashMap, sync::Arc, time::Duration};
-use tracing::{debug, warn};
+use tracing::debug;
 use url::Origin;
 use wyrm_utils::{error::HttpClientError, result::WyrmResult};
 
@@ -38,7 +38,11 @@ pub struct HttpClient {
     inner: ClientWithMiddleware,
     /// No private address checks, only for requests to `trusted_origins`.
     inner_trusted: ClientWithMiddleware,
-    /// Origins (scheme, host and port) whose GETs go through `inner_trusted`.
+    /// Like `inner` but doesn't follow redirects, for requests with a credential.
+    inner_no_redirect: ClientWithMiddleware,
+    /// Like `inner_trusted` but doesn't follow redirects, for requests with a credential.
+    inner_no_redirect_trusted: ClientWithMiddleware,
+    /// Origins (scheme, host and port) whose GETs go through the trusted clients.
     trusted_origins: Arc<Vec<Origin>>,
     /// One user's credentials by `host:port`, empty on the base client.
     host_credentials: Arc<HashMap<String, HostCredential>>,
@@ -70,29 +74,51 @@ impl HttpClient {
         };
 
         let acl = private_addresses::acl(config.allow_private_addresses);
-        let inner = acl.configure(builder()).build()?;
-        let inner = with_middleware(inner, Some(acl), config.retries);
 
-        let inner_trusted = if config.allow_private_addresses || config.trusted_origins.is_empty() {
-            inner.clone()
-        } else {
+        let inner = acl.configure(builder()).build()?;
+        let inner = with_middleware(inner, Some(&acl), config.retries);
+
+        let inner_no_redirect = acl.configure(builder()).redirect(Policy::none()).build()?;
+        let inner_no_redirect = with_middleware(inner_no_redirect, Some(&acl), config.retries);
+
+        // Trusted origins such as a private RSSHub instance need clients without the private
+        // address block.
+        let needs_trusted = !config.allow_private_addresses && !config.trusted_origins.is_empty();
+        let inner_trusted = if needs_trusted {
             with_middleware(builder().build()?, None, config.retries)
+        } else {
+            inner.clone()
+        };
+        let inner_no_redirect_trusted = if needs_trusted {
+            with_middleware(
+                builder().redirect(Policy::none()).build()?,
+                None,
+                config.retries,
+            )
+        } else {
+            inner_no_redirect.clone()
         };
 
         Ok(HttpClient {
             inner,
             inner_trusted,
+            inner_no_redirect,
+            inner_no_redirect_trusted,
             trusted_origins: Arc::new(config.trusted_origins.clone()),
             host_credentials: Arc::default(),
         })
     }
 
     /// The trusted client for URLs on a trusted origin, otherwise the blocking one.
-    fn client_for(&self, url: &Url) -> &ClientWithMiddleware {
-        if self.trusted_origins.contains(&url.origin()) {
-            &self.inner_trusted
-        } else {
-            &self.inner
+    /// With a credential, the counterparts that don't follow redirects.
+    fn client_for(&self, url: &Url, has_credential: bool) -> &ClientWithMiddleware {
+        let trusted = self.trusted_origins.contains(&url.origin());
+
+        match (trusted, has_credential) {
+            (false, false) => &self.inner,
+            (true, false) => &self.inner_trusted,
+            (false, true) => &self.inner_no_redirect,
+            (true, true) => &self.inner_no_redirect_trusted,
         }
     }
 
@@ -107,6 +133,8 @@ impl HttpClient {
         Self {
             inner: self.inner.clone(),
             inner_trusted: self.inner_trusted.clone(),
+            inner_no_redirect: self.inner_no_redirect.clone(),
+            inner_no_redirect_trusted: self.inner_no_redirect_trusted.clone(),
             trusted_origins: self.trusted_origins.clone(),
             host_credentials: Arc::new(host_credentials),
         }
@@ -136,10 +164,14 @@ impl HttpClient {
     }
 
     /// Sends a GET with any credential saved for the URL's `host:port` and any conditional headers.
-    /// Error statuses (4xx/5xx) become errors; a 304 is returned as a response.
+    /// Errors out on 4xx/5xx and redirects on requests with a credential.
+    /// A 304 is returned as a response.
     async fn send(&self, url: &str, validators: Option<&HttpValidators>) -> WyrmResult<Response> {
         let url = Url::parse(url).map_err(|_| HttpClientError::InvalidUrl)?;
-        let mut request = self.client_for(&url).get(url.clone());
+
+        let credential = host_key(&url).and_then(|host| self.host_credentials.get(&host));
+
+        let mut request = self.client_for(&url, credential.is_some()).get(url.clone());
 
         if let Some(validators) = validators {
             if let Some(etag) = &validators.etag {
@@ -149,8 +181,6 @@ impl HttpClient {
                 request = request.header(header::IF_MODIFIED_SINCE, last_modified);
             }
         }
-
-        let credential = host_key(&url).and_then(|host| self.host_credentials.get(&host));
 
         if let Some(credential) = credential {
             debug!(
@@ -169,22 +199,30 @@ impl HttpClient {
         }
 
         let response = request.send().await.map_err(send_error)?;
-
-        // The status error alone can't tell a missing credential from a wrong one.
         let status = response.status();
+
+        // Requests with a credential don't follow redirects,
+        // so the credential never leaks to another URL.
+        if credential.is_some() && status.is_redirection() && status != StatusCode::NOT_MODIFIED {
+            let location = response
+                .headers()
+                .get(header::LOCATION)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|loc| url.join(loc).ok())
+                .map(String::from)
+                .unwrap_or_default();
+
+            return Err(HttpClientError::RedirectWithCredential(location).into());
+        }
+
+        // On a 401/403, log whether a credential was sent,
+        // to tell a rejected one from a missing one.
         if matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
-            let final_url = response.url();
-            let redirect_note = if &url == final_url {
-                String::new()
-            } else {
-                format!(" (redirected to {final_url})")
-            };
-            warn!(
-                "{status} fetching {url}{redirect_note}; credential sent: {}",
+            debug!(
+                "{status} fetching {url}, credential sent: {}",
                 credential.is_some()
             );
         }
-
         Ok(response.error_for_status()?)
     }
 
@@ -239,7 +277,7 @@ impl HttpClient {
     pub async fn post_json(&self, url: &str, body: &serde_json::Value) -> WyrmResult<()> {
         let url = Url::parse(url).map_err(|_| HttpClientError::InvalidUrl)?;
 
-        let client = self.client_for(&url);
+        let client = self.client_for(&url, false);
 
         client
             .post(url)
@@ -257,13 +295,13 @@ impl HttpClient {
 /// retries.
 fn with_middleware(
     client: reqwest::Client,
-    acl: Option<Acl>,
+    acl: Option<&Acl>,
     retries: u32,
 ) -> ClientWithMiddleware {
     let retry_policy = ExponentialBackoff::builder().build_with_max_retries(retries);
     let mut builder = ClientBuilder::new(client).with(LoggingMiddleware);
     if let Some(acl) = acl {
-        builder = builder.with(acl);
+        builder = builder.with(acl.clone());
     }
     builder
         .with(RetryTransientMiddleware::new_with_policy_and_strategy(
@@ -276,8 +314,13 @@ fn with_middleware(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::http::test_servers::{spawn_api_key_echo_server, spawn_etag_server};
+    use crate::http::test_servers::{
+        spawn_api_key_echo_server,
+        spawn_etag_server,
+        spawn_redirect_server,
+    };
     use database::newtypes::{HostCredentialId, UserId};
+    use wyrm_utils::error::WyrmError;
 
     #[tokio::test]
     async fn fetch_conditional_returns_etag_then_none_on_not_modified() {
@@ -340,5 +383,63 @@ mod tests {
         assert_eq!(&alice.fetch(&url).await.unwrap().body[..], b"alice");
         assert_eq!(&bob.fetch(&url).await.unwrap().body[..], b"bob");
         assert_eq!(&base.fetch(&url).await.unwrap().body[..], b"none");
+    }
+
+    #[tokio::test]
+    async fn redirect_with_credential_is_not_followed() {
+        let echo_url = spawn_api_key_echo_server().await;
+        let redirect_url = spawn_redirect_server(echo_url.clone()).await;
+        let host = host_key(&Url::parse(&redirect_url).unwrap()).unwrap();
+        let config = HttpConfig {
+            timeout: 5,
+            connect_timeout: 5,
+            retries: 0,
+            user_agent: None,
+            allow_private_addresses: true,
+            trusted_origins: vec![],
+        };
+        let base = HttpClient::new(&config).unwrap();
+        let alice = base.with_credentials(vec![api_key_credential(1, host, "alice")]);
+
+        // Without a credential the redirect is followed.
+        assert_eq!(&base.fetch(&redirect_url).await.unwrap().body[..], b"none");
+
+        // With one it fails, so the echo server never sees the credential.
+        match alice.fetch(&redirect_url).await.err() {
+            Some(WyrmError::HttpClient(HttpClientError::RedirectWithCredential(location))) => {
+                assert_eq!(location, echo_url);
+            }
+            other => panic!("expected RedirectWithCredential, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn redirect_with_credential_is_not_followed_on_trusted_origin() {
+        let echo_url = spawn_api_key_echo_server().await;
+        let redirect_url = spawn_redirect_server(echo_url.clone()).await;
+        let host = host_key(&Url::parse(&redirect_url).unwrap()).unwrap();
+        // Both servers are trusted, so only the credential stops the redirect.
+        let config = HttpConfig {
+            timeout: 5,
+            connect_timeout: 5,
+            retries: 0,
+            user_agent: None,
+            allow_private_addresses: false,
+            trusted_origins: vec![
+                Url::parse(&redirect_url).unwrap().origin(),
+                Url::parse(&echo_url).unwrap().origin(),
+            ],
+        };
+        let base = HttpClient::new(&config).unwrap();
+        let alice = base.with_credentials(vec![api_key_credential(1, host, "alice")]);
+
+        assert_eq!(&base.fetch(&redirect_url).await.unwrap().body[..], b"none");
+
+        match alice.fetch(&redirect_url).await.err() {
+            Some(WyrmError::HttpClient(HttpClientError::RedirectWithCredential(location))) => {
+                assert_eq!(location, echo_url);
+            }
+            other => panic!("expected RedirectWithCredential, got {other:?}"),
+        }
     }
 }

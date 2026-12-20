@@ -24,6 +24,10 @@ means `https` on port 443. For an `http://` feed enter
 `http://feeds.example.com`, and for a custom port add it:
 `feeds.example.com:8443`.
 
+Requests with a credential don't follow redirects, so your credential is never
+leaked to another server. If a feed redirects, add it with the address it
+redirects to.
+
 :::caution
 Secrets are never returned by the API once saved; they can be replaced but
 not read back. They are stored unencrypted in the database.

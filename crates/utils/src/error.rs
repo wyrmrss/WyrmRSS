@@ -156,6 +156,9 @@ impl WyrmError {
                 None => WyrmErrorCode::FeedConnectionFailed,
             },
             Self::HttpClient(HttpClientError::Unauthorized) => WyrmErrorCode::FeedUnauthorized,
+            Self::HttpClient(HttpClientError::RedirectWithCredential(_)) => {
+                WyrmErrorCode::FeedRedirectWithCredential
+            }
             Self::HttpClient(HttpClientError::ResponseTooLarge(_)) => WyrmErrorCode::FeedTooLarge,
             Self::HttpClient(HttpClientError::PrivateAddressBlocked) => {
                 WyrmErrorCode::FeedPrivateAddressBlocked

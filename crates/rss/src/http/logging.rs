@@ -1,7 +1,7 @@
 use http::Extensions;
 use reqwest::{Request, Response};
 use reqwest_middleware::{Middleware, Next, Result};
-use tracing::info;
+use tracing::debug;
 
 pub(super) struct LoggingMiddleware;
 
@@ -13,7 +13,7 @@ impl Middleware for LoggingMiddleware {
         extensions: &mut Extensions,
         next: Next<'_>,
     ) -> Result<Response> {
-        info!("Req: {}", req.url());
+        debug!("Request: {}", req.url());
         next.run(req, extensions).await
     }
 }

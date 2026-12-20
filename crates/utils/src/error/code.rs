@@ -70,6 +70,9 @@ pub enum WyrmErrorCode {
     /// The URL resolves to a private address and the instance blocks those.
     #[serde(rename = "feed.private_address_blocked")]
     FeedPrivateAddressBlocked,
+    /// The feed's server redirected a request that has a credential.
+    #[serde(rename = "feed.redirect_with_credential")]
+    FeedRedirectWithCredential,
     /// The response is larger than the size limit.
     #[serde(rename = "feed.too_large")]
     FeedTooLarge,

@@ -58,6 +58,7 @@
   "error.feed.invalid_url": "This page advertises an invalid feed URL.",
   "error.feed.no_feed_found": "No feed found at this address.",
   "error.feed.private_address_blocked": "Private addresses are blocked on this instance.",
+  "error.feed.redirect_with_credential": "Redirected to another address. Credentials not sent.",
   "error.feed.too_large": "Feed too large",
   "error.feed.unauthorized": "Unauthorized. Check the credentials in Settings.",
   "error.generic": "Something went wrong. Please try again.",

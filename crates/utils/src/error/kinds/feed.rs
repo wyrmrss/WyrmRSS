@@ -13,6 +13,8 @@ pub enum FeedError {
     NoFeedFound,
     #[error("private address blocked")]
     PrivateAddressBlocked,
+    #[error("redirect with credential")]
+    RedirectWithCredential,
     #[error("unauthorized")]
     Unauthorized,
 }
@@ -24,6 +26,7 @@ impl FeedError {
             Self::InvalidUrl => StatusCode::BAD_REQUEST,
             Self::NoFeedFound => StatusCode::BAD_REQUEST,
             Self::PrivateAddressBlocked => StatusCode::BAD_REQUEST,
+            Self::RedirectWithCredential => StatusCode::BAD_REQUEST,
             Self::Unauthorized => StatusCode::BAD_REQUEST,
         }
     }
@@ -34,6 +37,7 @@ impl FeedError {
             Self::InvalidUrl => Some(WyrmErrorCode::FeedInvalidUrl),
             Self::NoFeedFound => Some(WyrmErrorCode::NoFeedFound),
             Self::PrivateAddressBlocked => Some(WyrmErrorCode::FeedPrivateAddressBlocked),
+            Self::RedirectWithCredential => Some(WyrmErrorCode::FeedRedirectWithCredential),
             Self::Unauthorized => Some(WyrmErrorCode::FeedUnauthorized),
         }
     }
