@@ -2,9 +2,13 @@ import i18n from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import { initReactI18next } from "react-i18next";
 import en from "./locales/en.json";
+import zhTW from "./locales/zh-TW.json";
 import { STORAGE_KEYS } from "./utils/constants";
 
-export const resources = { en: { translation: en } };
+export const resources = {
+  en: { translation: en },
+  "zh-TW": { translation: zhTW },
+};
 
 export const availableLanguages = Object.keys(resources);
 
