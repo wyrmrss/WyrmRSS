@@ -71,6 +71,10 @@ Configuration and guides are on [wyrmrss.com](https://wyrmrss.com):
 - [Contributing](https://wyrmrss.com/contributing/development/)
 - [Architecture](https://wyrmrss.com/design/architecture/)
 
+## Translations
+
+Help translate WyrmRSS on [Hosted Weblate](https://hosted.weblate.org/engage/wyrmrss/).
+
 ## Stack
 
 | Layer    | Technology                              |
